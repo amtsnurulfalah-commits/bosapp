@@ -41,15 +41,36 @@ export function CtaSections({
       </section>
 
       <footer className="border-t border-neutral-200/80 bg-white/80 py-8 px-4">
-        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-neutral-500">
+        <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-neutral-500">
           <p className="font-semibold text-neutral-700">
             {platformName} &copy; {new Date().getFullYear()}
           </p>
-          <div className="flex items-center gap-4">
-            <Link href="/masuk" className="hover:text-primary">
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+            <Link
+              href="/syarat-ketentuan?from=/"
+              className="hover:text-primary transition-colors"
+            >
+              Syarat &amp; Ketentuan
+            </Link>
+            <Link
+              href="/kebijakan-privasi?from=/"
+              className="hover:text-primary transition-colors"
+            >
+              Kebijakan Privasi
+            </Link>
+            <Link
+              href="/keamanan-data?from=/"
+              className="hover:text-primary transition-colors"
+            >
+              Keamanan Data
+            </Link>
+            <span aria-hidden="true" className="hidden sm:inline text-neutral-300">
+              |
+            </span>
+            <Link href="/masuk" className="font-medium hover:text-primary transition-colors">
               Masuk
             </Link>
-            <Link href="/daftar" className="hover:text-primary">
+            <Link href="/daftar" className="font-medium hover:text-primary transition-colors">
               Daftar
             </Link>
           </div>

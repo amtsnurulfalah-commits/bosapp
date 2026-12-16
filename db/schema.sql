@@ -79,6 +79,10 @@ create table if not exists platform_settings (
   addon_price_single_idr   bigint not null default 1000,  -- harga per 1 kirim dokumen tunggal
   addon_price_package_idr  bigint not null default 1500,  -- harga per 1 kirim paket
   qris_image_path          text,                       -- Storage: platform/qris.png
+  support_email            text,
+  support_whatsapp         text,
+  support_address          text,
+  social_links             jsonb not null default '[]'::jsonb,
   updated_by               text references "user"(id),
   updated_at               timestamptz not null default now()
 );

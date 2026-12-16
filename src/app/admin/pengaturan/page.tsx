@@ -23,7 +23,7 @@ export default async function AdminPengaturanPage() {
       <div>
         <h1 className="text-2xl font-bold text-neutral-900">Pengaturan Platform</h1>
         <p className="mt-1 text-sm text-neutral-500">
-          Kelola identitas BOSAPP, logo, gambar QRIS, rekening bank aktif, fee layanan global, dan harga add-on kuota.
+          Kelola identitas platform, logo, gambar QRIS, rekening bank aktif, fee layanan global, harga add-on kuota, serta kontak dukungan &amp; media sosial untuk halaman legal.
         </p>
       </div>
       <PengaturanAdminClient

@@ -1,5 +1,23 @@
 import { withPlatformTx } from "../platform";
 
+export type SocialPlatformKey =
+  | "facebook"
+  | "instagram"
+  | "youtube"
+  | "tiktok"
+  | "x"
+  | "linkedin"
+  | "telegram"
+  | "website"
+  | "other";
+
+export interface SocialLinkItem {
+  id: string;
+  platform: SocialPlatformKey;
+  label: string;
+  url: string;
+}
+
 export interface PlatformSettingsRow {
   id: number;
   platform_name: string;
@@ -9,6 +27,10 @@ export interface PlatformSettingsRow {
   addon_price_single_idr: string;
   addon_price_package_idr: string;
   qris_image_path: string | null;
+  support_email?: string | null;
+  support_whatsapp?: string | null;
+  support_address?: string | null;
+  social_links?: unknown;
   updated_by: string | null;
   updated_at: Date;
 }
@@ -22,6 +44,10 @@ export interface PlatformSettings {
   addonPriceSingleIdr: number;
   addonPricePackageIdr: number;
   qrisImagePath: string | null;
+  supportEmail: string | null;
+  supportWhatsapp: string | null;
+  supportAddress: string | null;
+  socialLinks: SocialLinkItem[];
   updatedBy: string | null;
   updatedAt: Date;
 }
@@ -108,6 +134,52 @@ function mapPlanRow(row: PlanRow): PlanRecord {
   };
 }
 
+const VALID_SOCIAL_PLATFORMS = new Set<SocialPlatformKey>([
+  "facebook",
+  "instagram",
+  "youtube",
+  "tiktok",
+  "x",
+  "linkedin",
+  "telegram",
+  "website",
+  "other",
+]);
+
+function isSafeHttpUrl(raw: string): boolean {
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+export function normalizeSocialLinks(raw: unknown): SocialLinkItem[] {
+  if (!Array.isArray(raw)) return [];
+  const result: SocialLinkItem[] = [];
+  for (let i = 0; i < raw.length && result.length < 20; i++) {
+    const item = raw[i];
+    if (!item || typeof item !== "object") continue;
+    const rec = item as Record<string, unknown>;
+    const url = typeof rec.url === "string" ? rec.url.trim() : "";
+    const label = typeof rec.label === "string" ? rec.label.trim().slice(0, 60) : "";
+    const rawPlatform = typeof rec.platform === "string" ? rec.platform.trim().toLowerCase() : "other";
+    const platform: SocialPlatformKey = VALID_SOCIAL_PLATFORMS.has(rawPlatform as SocialPlatformKey)
+      ? (rawPlatform as SocialPlatformKey)
+      : "other";
+    const id = typeof rec.id === "string" && rec.id.trim() ? rec.id.trim().slice(0, 64) : `social-${i + 1}`;
+    if (!url || url.length > 500 || !isSafeHttpUrl(url)) continue;
+    result.push({
+      id,
+      platform,
+      label: label || platform.charAt(0).toUpperCase() + platform.slice(1),
+      url,
+    });
+  }
+  return result;
+}
+
 function mapSettingsRow(row: PlatformSettingsRow): PlatformSettings {
   return {
     id: row.id,
@@ -118,6 +190,10 @@ function mapSettingsRow(row: PlatformSettingsRow): PlatformSettings {
     addonPriceSingleIdr: Number(row.addon_price_single_idr),
     addonPricePackageIdr: Number(row.addon_price_package_idr),
     qrisImagePath: row.qris_image_path,
+    supportEmail: row.support_email ?? null,
+    supportWhatsapp: row.support_whatsapp ?? null,
+    supportAddress: row.support_address ?? null,
+    socialLinks: normalizeSocialLinks(row.social_links),
     updatedBy: row.updated_by,
     updatedAt: new Date(row.updated_at),
   };
@@ -142,10 +218,67 @@ export async function updatePlatformSettings(
     addonPriceSingleIdr: number;
     addonPricePackageIdr: number;
     qrisImagePath: string | null;
+    supportEmail: string | null;
+    supportWhatsapp: string | null;
+    supportAddress: string | null;
+    socialLinks: SocialLinkItem[];
   }>,
   updatedBy: string
 ): Promise<PlatformSettings> {
   return withPlatformTx(async (tx) => {
+    const hasContactUpdates =
+      "supportEmail" in input ||
+      "supportWhatsapp" in input ||
+      "supportAddress" in input ||
+      "socialLinks" in input;
+
+    if (hasContactUpdates) {
+      const { rows } = await tx.query<PlatformSettingsRow>(
+        ["platform_settings"],
+        `update platform_settings
+         set
+           platform_name = coalesce($1, platform_name),
+           logo_path = case when $2::boolean then $3 else logo_path end,
+           fee_fixed_idr = coalesce($4, fee_fixed_idr),
+           fee_percent = coalesce($5, fee_percent),
+           addon_price_single_idr = coalesce($6, addon_price_single_idr),
+           addon_price_package_idr = coalesce($7, addon_price_package_idr),
+           qris_image_path = case when $8::boolean then $9 else qris_image_path end,
+           support_email = case when $10::boolean then $11 else support_email end,
+           support_whatsapp = case when $12::boolean then $13 else support_whatsapp end,
+           support_address = case when $14::boolean then $15 else support_address end,
+           social_links = case when $16::boolean then $17::jsonb else social_links end,
+           updated_by = $18,
+           updated_at = now()
+         where id = 1
+         returning *`,
+        [
+          input.platformName ?? null,
+          "logoPath" in input,
+          input.logoPath ?? null,
+          input.feeFixedIdr ?? null,
+          input.feePercent ?? null,
+          input.addonPriceSingleIdr ?? null,
+          input.addonPricePackageIdr ?? null,
+          "qrisImagePath" in input,
+          input.qrisImagePath ?? null,
+          "supportEmail" in input,
+          input.supportEmail ?? null,
+          "supportWhatsapp" in input,
+          input.supportWhatsapp ?? null,
+          "supportAddress" in input,
+          input.supportAddress ?? null,
+          "socialLinks" in input,
+          JSON.stringify(input.socialLinks ?? []),
+          updatedBy,
+        ]
+      );
+      if (!rows[0]) {
+        throw new Error("Baris platform_settings (id=1) tidak ditemukan.");
+      }
+      return mapSettingsRow(rows[0]);
+    }
+
     const { rows } = await tx.query<PlatformSettingsRow>(
       ["platform_settings"],
       `update platform_settings
