@@ -1,4 +1,6 @@
-import { withPlatformTx } from "../platform";
+import { unstable_cache } from "next/cache";
+import { CACHE_TAGS, safeRevalidateTag } from "@/lib/cache-tags";
+import { platformQuery, withPlatformTx } from "../platform";
 
 export type SocialPlatformKey =
   | "facebook"
@@ -199,14 +201,36 @@ function mapSettingsRow(row: PlatformSettingsRow): PlatformSettings {
   };
 }
 
-export async function getPlatformSettings(): Promise<PlatformSettings | null> {
-  return withPlatformTx(async (tx) => {
-    const { rows } = await tx.query<PlatformSettingsRow>(
+interface SerializedPlatformSettings extends Omit<PlatformSettings, "updatedAt"> {
+  updatedAtIso: string;
+}
+
+const getCachedPlatformSettings = unstable_cache(
+  async (): Promise<SerializedPlatformSettings | null> => {
+    const { rows } = await platformQuery<PlatformSettingsRow>(
       ["platform_settings"],
       `select * from platform_settings where id = 1 limit 1`
     );
-    return rows[0] ? mapSettingsRow(rows[0]) : null;
-  });
+    if (!rows[0]) return null;
+    const mapped = mapSettingsRow(rows[0]);
+    const { updatedAt, ...rest } = mapped;
+    return {
+      ...rest,
+      updatedAtIso: updatedAt.toISOString(),
+    };
+  },
+  ["platform-settings-v1"],
+  { revalidate: 180, tags: [CACHE_TAGS.platformSettings] }
+);
+
+export async function getPlatformSettings(): Promise<PlatformSettings | null> {
+  const cached = await getCachedPlatformSettings();
+  if (!cached) return null;
+  const { updatedAtIso, ...rest } = cached;
+  return {
+    ...rest,
+    updatedAt: new Date(updatedAtIso),
+  };
 }
 
 export async function updatePlatformSettings(
@@ -310,6 +334,7 @@ export async function updatePlatformSettings(
     if (!rows[0]) {
       throw new Error("Baris platform_settings (id=1) tidak ditemukan.");
     }
+    safeRevalidateTag(CACHE_TAGS.platformSettings);
     return mapSettingsRow(rows[0]);
   });
 }
@@ -317,65 +342,57 @@ export async function updatePlatformSettings(
 export async function listPlans(options?: {
   onlyLanding?: boolean;
 }): Promise<PlanRecord[]> {
-  return withPlatformTx(async (tx) => {
-    const whereClause = options?.onlyLanding ? "where visible_on_landing = true" : "";
-    const { rows } = await tx.query<PlanRow>(
-      ["plans"],
-      `select * from plans ${whereClause} order by display_order asc, created_at asc`
-    );
-    return rows.map(mapPlanRow);
-  });
+  const whereClause = options?.onlyLanding ? "where visible_on_landing = true" : "";
+  const { rows } = await platformQuery<PlanRow>(
+    ["plans"],
+    `select * from plans ${whereClause} order by display_order asc, created_at asc`
+  );
+  return rows.map(mapPlanRow);
 }
 
 export async function getPlanById(planId: string): Promise<PlanRecord | null> {
-  return withPlatformTx(async (tx) => {
-    const { rows } = await tx.query<PlanRow>(
-      ["plans"],
-      `select * from plans where id = $1 limit 1`,
-      [planId]
-    );
-    return rows[0] ? mapPlanRow(rows[0]) : null;
-  });
+  const { rows } = await platformQuery<PlanRow>(
+    ["plans"],
+    `select * from plans where id = $1 limit 1`,
+    [planId]
+  );
+  return rows[0] ? mapPlanRow(rows[0]) : null;
 }
 
 export async function getTrialPlan(): Promise<PlanRecord | null> {
-  return withPlatformTx(async (tx) => {
-    const { rows } = await tx.query<PlanRow>(
-      ["plans"],
-      `select * from plans where is_trial = true order by display_order asc limit 1`
-    );
-    return rows[0] ? mapPlanRow(rows[0]) : null;
-  });
+  const { rows } = await platformQuery<PlanRow>(
+    ["plans"],
+    `select * from plans where is_trial = true order by display_order asc limit 1`
+  );
+  return rows[0] ? mapPlanRow(rows[0]) : null;
 }
 
 export async function listBankAccounts(options?: {
   onlyActive?: boolean;
 }): Promise<BankAccountRecord[]> {
-  return withPlatformTx(async (tx) => {
-    const whereClause = options?.onlyActive ? "where is_active = true" : "";
-    const { rows } = await tx.query<{
-      id: string;
-      bank_name: string;
-      account_number: string;
-      holder_name: string;
-      is_active: boolean;
-      display_order: number;
-    }>(
-      ["bank_accounts"],
-      `select id, bank_name, account_number, holder_name, is_active, display_order
-       from bank_accounts
-       ${whereClause}
-       order by display_order asc, bank_name asc`
-    );
-    return rows.map((r) => ({
-      id: r.id,
-      bankName: r.bank_name,
-      accountNumber: r.account_number,
-      holderName: r.holder_name,
-      isActive: r.is_active,
-      displayOrder: r.display_order,
-    }));
-  });
+  const whereClause = options?.onlyActive ? "where is_active = true" : "";
+  const { rows } = await platformQuery<{
+    id: string;
+    bank_name: string;
+    account_number: string;
+    holder_name: string;
+    is_active: boolean;
+    display_order: number;
+  }>(
+    ["bank_accounts"],
+    `select id, bank_name, account_number, holder_name, is_active, display_order
+     from bank_accounts
+     ${whereClause}
+     order by display_order asc, bank_name asc`
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    bankName: r.bank_name,
+    accountNumber: r.account_number,
+    holderName: r.holder_name,
+    isActive: r.is_active,
+    displayOrder: r.display_order,
+  }));
 }
 
 export async function createBankAccount(input: {
@@ -423,42 +440,41 @@ export async function createBankAccount(input: {
  * Hanya membaca tabel platform (`schools` dan `payment_submissions`),
  * TIDAK pernah membaca tabel `documents` [A2][J47].
  */
-export async function getAdminOverviewStats(): Promise<AdminOverviewStats> {
-  return withPlatformTx(async (tx) => {
-    const { rows: schoolRows } = await tx.query<{
+const getCachedAdminOverviewStats = unstable_cache(
+  async (): Promise<AdminOverviewStats> => {
+    const { rows } = await platformQuery<{
       total: string;
       active: string;
       trial: string;
       expired: string;
       suspended: string;
+      pending: string;
     }>(
-      ["schools"],
+      ["schools", "payment_submissions"],
       `select
          count(*)::text as total,
          count(*) filter (where status = 'active')::text as active,
          count(*) filter (where status = 'trial')::text as trial,
          count(*) filter (where status = 'expired')::text as expired,
-         count(*) filter (where status = 'suspended')::text as suspended
+         count(*) filter (where status = 'suspended')::text as suspended,
+         (select count(*)::text from payment_submissions where status = 'pending_verification') as pending
        from schools`
     );
 
-    const { rows: payRows } = await tx.query<{ pending: string }>(
-      ["payment_submissions"],
-      `select count(*)::text as pending
-       from payment_submissions
-       where status = 'pending_verification'`
-    );
-
-    const s = schoolRows[0];
-    const p = payRows[0];
-
+    const row = rows[0];
     return {
-      totalTenants: Number(s?.total ?? 0),
-      activeTenants: Number(s?.active ?? 0),
-      trialTenants: Number(s?.trial ?? 0),
-      expiredTenants: Number(s?.expired ?? 0),
-      suspendedTenants: Number(s?.suspended ?? 0),
-      pendingPayments: Number(p?.pending ?? 0),
+      totalTenants: Number(row?.total ?? 0),
+      activeTenants: Number(row?.active ?? 0),
+      trialTenants: Number(row?.trial ?? 0),
+      expiredTenants: Number(row?.expired ?? 0),
+      suspendedTenants: Number(row?.suspended ?? 0),
+      pendingPayments: Number(row?.pending ?? 0),
     };
-  });
+  },
+  ["admin-overview-stats-v1"],
+  { revalidate: 30, tags: [CACHE_TAGS.adminOverviewStats] }
+);
+
+export async function getAdminOverviewStats(): Promise<AdminOverviewStats> {
+  return getCachedAdminOverviewStats();
 }

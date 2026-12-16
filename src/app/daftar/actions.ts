@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { CACHE_TAGS, safeRevalidateTag } from "@/lib/cache-tags";
 import { getServerSession } from "@/lib/session";
 import { registerTenant, type RegisterTenantResult } from "@/lib/tenant/register";
 import { errResult, type ActionResult } from "@/lib/action-result";
@@ -19,6 +20,7 @@ export async function registerTenantAction(
 
   const result = await registerTenant(session.user.id, session.user.email, input);
   if (result.ok) {
+    safeRevalidateTag(CACHE_TAGS.tenantSession, CACHE_TAGS.adminOverviewStats);
     revalidatePath("/app/dashboard");
     revalidatePath("/bergabung");
   }

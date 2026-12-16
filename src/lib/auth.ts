@@ -90,6 +90,10 @@ export const auth = betterAuth({
   session: {
     expiresIn: AUTH_SESSION_EXPIRES_IN,
     updateAge: AUTH_SESSION_UPDATE_AGE,
+    cookieCache: {
+      enabled: true,
+      maxAge: 60, // Cache sesi terenkripsi di cookie selama 60 detik untuk menghindari query DB berulang
+    },
     modelName: "session",
     fields: {
       userId: "user_id",

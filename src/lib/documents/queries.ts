@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { withTenantTx } from "@/lib/db/tenant";
 import { getTenantYear } from "@/lib/format/date";
 import { TYPE_ORDER, type DocumentType } from "./types";
@@ -147,20 +148,24 @@ export async function listDocuments(
   const whereSql = conditions.join(" and ");
 
   return withTenantTx(userId, async (client) => {
-    const { rows: countRows } = await client.query<{ cnt: string }>(
-      `select count(*)::text as cnt from documents where ${whereSql}`,
-      params
-    );
-    const total = Number(countRows[0]?.cnt ?? 0);
-
     const listParams = [...params, pageSize, offset];
-    const { rows } = await client.query<RawDocRow>(
-      `select * from documents
+    const { rows } = await client.query<RawDocRow & { __total_count: string }>(
+      `select *, count(*) over()::text as __total_count
+       from documents
        where ${whereSql}
        order by created_at desc, date desc
        limit $${listParams.length - 1} offset $${listParams.length}`,
       listParams
     );
+
+    let total = Number(rows[0]?.__total_count ?? 0);
+    if (rows.length === 0 && page > 1) {
+      const { rows: countRows } = await client.query<{ cnt: string }>(
+        `select count(*)::text as cnt from documents where ${whereSql}`,
+        params
+      );
+      total = Number(countRows[0]?.cnt ?? 0);
+    }
 
     return {
       items: rows.map(mapDocRow),
@@ -260,7 +265,7 @@ export async function listSuppliers(
 /**
  * Ringkasan jumlah dokumen tahun kalender tenant berjalan per 10 tipe (satu sumber untuk Dashboard & Sidebar) [D21].
  */
-export async function getDashboardSummary(
+export const getDashboardSummary = cache(async function getDashboardSummary(
   userId: string,
   schoolId: string,
   timezone: string = "Asia/Jakarta"
@@ -292,4 +297,4 @@ export async function getDashboardSummary(
   }
 
   return { year, counts, total };
-}
+});

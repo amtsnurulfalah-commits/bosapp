@@ -100,3 +100,38 @@ export async function withPlatformTx<T>(
     client.release();
   }
 }
+
+/**
+ * Jalur baca cepat (read-only) untuk area platform tanpa overhead `BEGIN`/`COMMIT`.
+ * Tetap memvalidasi whitelist `PLATFORM_TABLES` dan melarang akses ke `documents`.
+ */
+export async function platformQuery<R extends QueryResultRow = QueryResultRow>(
+  tables: readonly PlatformTable[],
+  sql: string,
+  params?: readonly unknown[]
+): Promise<QueryResult<R>> {
+  assertPlatformSqlAllowed(sql, tables);
+  const pool = getPool();
+  return pool.query<R>(sql, params ? [...params] : undefined);
+}
+
+/**
+ * Wrapper read-only yang seragam dengan `withPlatformTx`, tetapi mengeksekusi query
+ * langsung ke pool tanpa transaksi `BEGIN`/`COMMIT` (hemat 2 round-trip per panggilan).
+ */
+export async function withPlatformRead<T>(
+  fn: (client: PlatformTxClient) => Promise<T>
+): Promise<T> {
+  const pool = getPool();
+  const wrapped: PlatformTxClient = {
+    async query<R extends QueryResultRow = QueryResultRow>(
+      tables: readonly PlatformTable[],
+      sql: string,
+      params?: readonly unknown[]
+    ): Promise<QueryResult<R>> {
+      assertPlatformSqlAllowed(sql, tables);
+      return pool.query<R>(sql, params ? [...params] : undefined);
+    },
+  };
+  return fn(wrapped);
+}

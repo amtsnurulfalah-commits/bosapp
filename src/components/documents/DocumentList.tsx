@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -88,6 +88,7 @@ export function DocumentList({
   const [dateTo, setDateTo] = useState(initialDateTo);
   const [deleteTarget, setDeleteTarget] = useState<DocumentRecord | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [isFiltering, startFilterTransition] = useTransition();
 
   const buildUrl = (page: number) => {
     const params = new URLSearchParams();
@@ -101,7 +102,10 @@ export function DocumentList({
 
   const handleFilterSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    router.push(buildUrl(1));
+    window.dispatchEvent(new Event("bosapp:nav-start"));
+    startFilterTransition(() => {
+      router.push(buildUrl(1));
+    });
   };
 
   const handleConfirmDelete = async () => {
@@ -113,10 +117,9 @@ export function DocumentList({
         showToast(res.error.message, "error");
         return;
       }
-      await queryClient.invalidateQueries({ queryKey: ["documents", type] });
+      void queryClient.invalidateQueries({ queryKey: ["documents", type] });
       showToast(`Dokumen ${deleteTarget.documentNumber} berhasil dihapus.`, "success");
       setDeleteTarget(null);
-      router.refresh();
     } catch {
       showToast("Gagal menghapus dokumen.", "error");
     } finally {
@@ -169,7 +172,7 @@ export function DocumentList({
           />
         </div>
         <div className="sm:col-span-2 flex gap-2">
-          <Button type="submit" variant="secondary" fullWidth>
+          <Button type="submit" variant="secondary" fullWidth loading={isFiltering}>
             Filter
           </Button>
         </div>

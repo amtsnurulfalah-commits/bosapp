@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { Sidebar } from "./Sidebar";
 import { Navbar } from "./Navbar";
 import { Footer } from "./Footer";
+import { NavigationProgress } from "./NavigationProgress";
 import type { TenantStatusSummary } from "./navigation-config";
 
 const SIDEBAR_STORAGE_KEY = "bosapp.sidebar.collapsed";
@@ -74,6 +75,7 @@ export function AppShell({
 
   return (
     <div className="min-h-screen supports-[min-height:100dvh]:min-h-[100dvh] flex bg-transparent overflow-x-clip">
+      <NavigationProgress />
       <Sidebar
         mode={mode}
         role={role}

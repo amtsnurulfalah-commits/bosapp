@@ -1,4 +1,4 @@
-import { withPlatformTx } from "./db/platform";
+import { platformQuery } from "./db/platform";
 
 export type EffectiveTenantStatus = "suspended" | "active" | "trial" | "expired";
 
@@ -138,63 +138,61 @@ export interface TenantStateRepository {
 
 const defaultRepository: TenantStateRepository = {
   async findBySchoolId(schoolId: string): Promise<TenantStateRecord | null> {
-    return withPlatformTx(async (tx) => {
-      const { rows } = await tx.query<{
-        school_id: string;
-        school_status: "trial" | "active" | "expired" | "suspended";
-        trial_ends_at: Date | null;
-        trial_print_count: number;
-        sub_id: string | null;
-        sub_status: "trial" | "active" | "expired" | "cancelled" | null;
-        sub_source: "trial" | "payment" | "manual_adjustment" | null;
-        sub_period_end: Date | null;
-        feature_package_print: boolean | null;
-        feature_email_send: boolean | null;
-        trial_print_limit: number | null;
-      }>(
-        ["schools", "subscriptions", "plans"],
-        `select
-           s.id as school_id,
-           s.status as school_status,
-           s.trial_ends_at,
-           s.trial_print_count,
-           sub.id as sub_id,
-           sub.status as sub_status,
-           sub.source as sub_source,
-           sub.period_end as sub_period_end,
-           p.feature_package_print,
-           p.feature_email_send,
-           p.trial_print_limit
-         from schools s
-         left join subscriptions sub on sub.id = s.active_subscription_id
-         left join plans p on p.id = sub.plan_id
-         where s.id = $1
-         limit 1`,
-        [schoolId]
-      );
+    const { rows } = await platformQuery<{
+      school_id: string;
+      school_status: "trial" | "active" | "expired" | "suspended";
+      trial_ends_at: Date | null;
+      trial_print_count: number;
+      sub_id: string | null;
+      sub_status: "trial" | "active" | "expired" | "cancelled" | null;
+      sub_source: "trial" | "payment" | "manual_adjustment" | null;
+      sub_period_end: Date | null;
+      feature_package_print: boolean | null;
+      feature_email_send: boolean | null;
+      trial_print_limit: number | null;
+    }>(
+      ["schools", "subscriptions", "plans"],
+      `select
+         s.id as school_id,
+         s.status as school_status,
+         s.trial_ends_at,
+         s.trial_print_count,
+         sub.id as sub_id,
+         sub.status as sub_status,
+         sub.source as sub_source,
+         sub.period_end as sub_period_end,
+         p.feature_package_print,
+         p.feature_email_send,
+         p.trial_print_limit
+       from schools s
+       left join subscriptions sub on sub.id = s.active_subscription_id
+       left join plans p on p.id = sub.plan_id
+       where s.id = $1
+       limit 1`,
+      [schoolId]
+    );
 
-      const row = rows[0];
-      if (!row) return null;
+    const row = rows[0];
+    if (!row) return null;
 
-      return {
-        schoolId: row.school_id,
-        schoolStatus: row.school_status,
-        trialEndsAt: row.trial_ends_at ? new Date(row.trial_ends_at) : null,
-        trialPrintCount: row.trial_print_count ?? 0,
-        trialPrintLimit: row.trial_print_limit ?? 3,
-        activeSubscription:
-          row.sub_id && row.sub_status && row.sub_source && row.sub_period_end
-            ? {
-                id: row.sub_id,
-                status: row.sub_status,
-                source: row.sub_source,
-                periodEnd: new Date(row.sub_period_end),
-                featurePackagePrint: Boolean(row.feature_package_print),
-                featureEmailSend: Boolean(row.feature_email_send),
-              }
-            : null,
-      };
-    });
+    return {
+      schoolId: row.school_id,
+      schoolStatus: row.school_status,
+      trialEndsAt: row.trial_ends_at ? new Date(row.trial_ends_at) : null,
+      trialPrintCount: row.trial_print_count ?? 0,
+      trialPrintLimit: row.trial_print_limit ?? 3,
+      activeSubscription:
+        row.sub_id && row.sub_status && row.sub_source && row.sub_period_end
+          ? {
+              id: row.sub_id,
+              status: row.sub_status,
+              source: row.sub_source,
+              periodEnd: new Date(row.sub_period_end),
+              featurePackagePrint: Boolean(row.feature_package_print),
+              featureEmailSend: Boolean(row.feature_email_send),
+            }
+          : null,
+    };
   },
 };
 

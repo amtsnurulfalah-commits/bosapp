@@ -1,4 +1,5 @@
 import { isSuperAdminEmail } from "@/lib/auth";
+import { CACHE_TAGS, safeRevalidateTag } from "@/lib/cache-tags";
 import { withPlatformTx } from "@/lib/db/platform";
 import { DISABLED_ACCOUNT_MESSAGE } from "./membership";
 
@@ -113,6 +114,8 @@ export async function resolvePostLoginMembership(
        where id = $1`,
       [inv.id]
     );
+
+    safeRevalidateTag(CACHE_TAGS.tenantSession);
 
     return {
       kind: "member",

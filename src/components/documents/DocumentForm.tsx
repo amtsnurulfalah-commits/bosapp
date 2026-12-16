@@ -279,9 +279,11 @@ export function DocumentForm({
         return;
       }
 
-      await queryClient.invalidateQueries({ queryKey: ["documents", type] });
-      await queryClient.invalidateQueries({ queryKey: ["ref-docs", type] });
-      await queryClient.invalidateQueries({ queryKey: ["suppliers"] });
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["documents", type] }),
+        queryClient.invalidateQueries({ queryKey: ["ref-docs", type] }),
+        queryClient.invalidateQueries({ queryKey: ["suppliers"] }),
+      ]);
 
       showToast(
         mode === "create"
@@ -289,8 +291,8 @@ export function DocumentForm({
           : `${meta.label} (${res.data.documentNumber}) berhasil diperbarui.`,
         "success"
       );
+      window.dispatchEvent(new Event("bosapp:nav-start"));
       router.push(`/app/dokumen/${type}`);
-      router.refresh();
     } catch {
       showToast("Terjadi gangguan jaringan saat menyimpan dokumen.", "error");
     } finally {

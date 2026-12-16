@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { CACHE_TAGS, safeRevalidateTag } from "@/lib/cache-tags";
 import { requireTenantSession } from "@/lib/session";
 import { cancelInvitation, createInvitation } from "@/lib/users/invitations";
 import { setMemberStatus } from "@/lib/users/membership";
@@ -17,6 +18,7 @@ export async function inviteUserAction(
 
   const res = await createInvitation(ctx.user.id, ctx.schoolId, input);
   if (res.ok) {
+    safeRevalidateTag(CACHE_TAGS.tenantSession);
     revalidatePath("/app/pengguna");
   }
   return res;
@@ -32,6 +34,7 @@ export async function cancelInvitationAction(
 
   const res = await cancelInvitation(ctx.user.id, ctx.schoolId, invitationId);
   if (res.ok) {
+    safeRevalidateTag(CACHE_TAGS.tenantSession);
     revalidatePath("/app/pengguna");
   }
   return res;
@@ -48,6 +51,7 @@ export async function toggleMemberStatusAction(
 
   const res = await setMemberStatus(ctx.user.id, ctx.schoolId, memberId, nextStatus);
   if (res.ok) {
+    safeRevalidateTag(CACHE_TAGS.tenantSession);
     revalidatePath("/app/pengguna");
   }
   return res;

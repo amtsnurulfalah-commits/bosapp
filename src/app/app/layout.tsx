@@ -9,6 +9,8 @@ import { hasDatabaseUrl } from "@/lib/db/pool";
 import { getPlatformSettings } from "@/lib/db/repositories/platform";
 import { getPublicStorageUrl } from "@/lib/storage";
 
+export const preferredRegion = "sin1";
+
 export default async function TenantAppLayout({
   children,
 }: {

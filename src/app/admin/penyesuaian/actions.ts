@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { CACHE_TAGS, safeRevalidateTag } from "@/lib/cache-tags";
 import { requireSuperAdmin } from "@/lib/session";
 import {
   manualActivateSubscription,
@@ -15,6 +16,7 @@ export async function manualActivateAction(
   const ctx = await requireSuperAdmin();
   const res = await manualActivateSubscription(ctx.user.id, schoolId, planId, note);
   if (res.ok) {
+    safeRevalidateTag(CACHE_TAGS.tenantSession, CACHE_TAGS.adminOverviewStats);
     revalidatePath("/admin/penyesuaian");
     revalidatePath("/admin/tenant");
   }
@@ -36,6 +38,7 @@ export async function manualAdjustBalanceAction(
     note
   );
   if (res.ok) {
+    safeRevalidateTag(CACHE_TAGS.tenantSession, CACHE_TAGS.adminOverviewStats);
     revalidatePath("/admin/penyesuaian");
     revalidatePath("/admin/tenant");
   }

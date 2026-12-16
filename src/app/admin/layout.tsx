@@ -8,6 +8,8 @@ import {
 } from "@/lib/db/repositories/platform";
 import { getPublicStorageUrl } from "@/lib/storage";
 
+export const preferredRegion = "sin1";
+
 export default async function AdminLayout({
   children,
 }: {

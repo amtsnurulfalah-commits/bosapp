@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { CACHE_TAGS, safeRevalidateTag } from "@/lib/cache-tags";
 import { requireSuperAdmin } from "@/lib/session";
 import { verifyPaymentSubmission } from "@/lib/billing/verify";
 import { createSignedStorageUrl } from "@/lib/storage";
@@ -16,6 +17,7 @@ export async function approvePaymentAction(
     receivedAmountIdr,
   });
   if (res.ok) {
+    safeRevalidateTag(CACHE_TAGS.adminOverviewStats, CACHE_TAGS.tenantSession);
     revalidatePath("/admin/pembayaran");
     revalidatePath("/admin");
     revalidatePath("/app/langgananku");
@@ -30,6 +32,7 @@ export async function rejectPaymentAction(submissionId: string, reason: string) 
     reason,
   });
   if (res.ok) {
+    safeRevalidateTag(CACHE_TAGS.adminOverviewStats, CACHE_TAGS.tenantSession);
     revalidatePath("/admin/pembayaran");
     revalidatePath("/admin");
     revalidatePath("/app/langgananku");

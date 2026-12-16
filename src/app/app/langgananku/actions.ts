@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { CACHE_TAGS, safeRevalidateTag } from "@/lib/cache-tags";
 import { requireTenantSession } from "@/lib/session";
 import {
   createPackageSubmission,
@@ -24,7 +25,10 @@ export async function submitPackageAction(input: CreatePackageSubmissionInput) {
   const ctx = await requireAdminTenant();
   if (!ctx) return errResult("FORBIDDEN", "Hanya Admin Sekolah yang dapat mengajukan paket.");
   const res = await createPackageSubmission(ctx.user.id, ctx.user.email, ctx.schoolId, input);
-  if (res.ok) revalidatePath("/app/langgananku");
+  if (res.ok) {
+    safeRevalidateTag(CACHE_TAGS.tenantSession, CACHE_TAGS.adminOverviewStats);
+    revalidatePath("/app/langgananku");
+  }
   return res;
 }
 
@@ -32,7 +36,10 @@ export async function submitTopupAction(input: CreateTopupSubmissionInput) {
   const ctx = await requireAdminTenant();
   if (!ctx) return errResult("FORBIDDEN", "Hanya Admin Sekolah yang dapat mengajukan topup.");
   const res = await createTopupSubmission(ctx.user.id, ctx.user.email, ctx.schoolId, input);
-  if (res.ok) revalidatePath("/app/langgananku");
+  if (res.ok) {
+    safeRevalidateTag(CACHE_TAGS.tenantSession, CACHE_TAGS.adminOverviewStats);
+    revalidatePath("/app/langgananku");
+  }
   return res;
 }
 
@@ -40,7 +47,10 @@ export async function cancelSubmissionAction(submissionId: string) {
   const ctx = await requireAdminTenant();
   if (!ctx) return errResult("FORBIDDEN", "Hanya Admin Sekolah yang dapat membatalkan pengajuan.");
   const res = await cancelPaymentSubmission(ctx.schoolId, submissionId);
-  if (res.ok) revalidatePath("/app/langgananku");
+  if (res.ok) {
+    safeRevalidateTag(CACHE_TAGS.tenantSession, CACHE_TAGS.adminOverviewStats);
+    revalidatePath("/app/langgananku");
+  }
   return res;
 }
 
@@ -53,7 +63,10 @@ export async function uploadProofAction(formData: FormData) {
     return errResult("VALIDATION", "Pilih berkas bukti pembayaran (PNG/JPEG/WebP maks 5 MB).");
   }
   const res = await uploadPaymentProof(ctx.schoolId, submissionId, file);
-  if (res.ok) revalidatePath("/app/langgananku");
+  if (res.ok) {
+    safeRevalidateTag(CACHE_TAGS.tenantSession, CACHE_TAGS.adminOverviewStats);
+    revalidatePath("/app/langgananku");
+  }
   return res;
 }
 
@@ -71,6 +84,9 @@ export async function submitQuotaAddonAction(
     ctx.role,
     input
   );
-  if (res.ok) revalidatePath("/app/langgananku");
+  if (res.ok) {
+    safeRevalidateTag(CACHE_TAGS.tenantSession, CACHE_TAGS.adminOverviewStats);
+    revalidatePath("/app/langgananku");
+  }
   return res;
 }

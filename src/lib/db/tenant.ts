@@ -19,9 +19,12 @@ export async function withTenantTx<T>(
 
   try {
     await client.query("BEGIN");
-    await client.query("set local role authenticated");
+    // Gabungkan penyetelan role `authenticated` & klaim JWT dalam 1 round-trip
+    // (set_config(..., true) bersifat transaction-local, setara SET LOCAL)
     await client.query(
-      `select set_config('request.jwt.claims', json_build_object('sub', $1::text, 'role', 'authenticated')::text, true)`,
+      `select
+         set_config('role', 'authenticated', true),
+         set_config('request.jwt.claims', json_build_object('sub', $1::text, 'role', 'authenticated')::text, true)`,
       [userId]
     );
     const result = await fn(client);
