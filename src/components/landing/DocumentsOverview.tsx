@@ -1,0 +1,49 @@
+import React from "react";
+import { DOCUMENT_TYPE_META, TYPE_ORDER } from "@/lib/documents/types";
+
+export function DocumentsOverview() {
+  return (
+    <section id="dokumen" className="py-16 px-4 bg-white/70 border-y border-neutral-200/70">
+      <div className="max-w-6xl mx-auto space-y-8">
+        <div className="text-center max-w-2xl mx-auto">
+          <h2 className="text-2xl sm:text-3xl font-bold text-neutral-900">
+            10 Jenis Dokumen SPJ Pengadaan BOS
+          </h2>
+          <p className="mt-2 text-sm text-neutral-600">
+            Seluruh dokumen pengadaan barang/jasa sekolah dan madrasah terhubung dalam satu sistem dengan penomoran permanen dan format cetak resmi F4/Folio.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+          {TYPE_ORDER.map((docType, idx) => {
+            const meta = DOCUMENT_TYPE_META[docType];
+            return (
+              <div
+                key={docType}
+                className="bg-white border border-neutral-200/80 rounded-2xl p-4 shadow-card card-interactive space-y-2"
+              >
+                <div className="flex items-center justify-between">
+                  <span
+                    className={`px-2 py-0.5 rounded-lg text-[11px] font-bold text-white bg-gradient-to-r ${meta.accentGradient}`}
+                  >
+                    {meta.code}
+                  </span>
+                  <span className="text-xs font-semibold text-neutral-400 tabular-nums">
+                    #{String(idx + 1).padStart(2, "0")}
+                  </span>
+                </div>
+                <p className="text-sm font-semibold text-neutral-900 leading-snug">
+                  {meta.label}
+                </p>
+                <p className="text-[11px] text-neutral-500">
+                  {meta.isVendorDoc ? "Format Surat Vendor (Serif)" : "Format Surat Sekolah"}
+                  {docType === "SuratTandaTerima" ? " · Cetak Lanskap" : ""}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}

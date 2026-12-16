@@ -1,0 +1,41 @@
+{
+  "name": "bosapp",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "node -r ./scripts/win-readlink-fix.cjs ./node_modules/next/dist/bin/next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "verify:db": "node --env-file-if-exists=.env.local scripts/verify-db.mts",
+    "env:init": "node scripts/generate-env.mts",
+    "env:init:prod": "node scripts/generate-env.mts --target prod",
+    "env:check": "node scripts/generate-env.mts --check"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "^5.108.7",
+    "better-auth": "^1.2.8",
+    "next": "^15.3.3",
+    "pg": "^8.16.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@eslint/eslintrc": "^3.3.1",
+    "@types/node": "^22.15.0",
+    "@types/pg": "^8.15.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "autoprefixer": "^10.4.21",
+    "eslint": "^9.27.0",
+    "eslint-config-next": "^15.3.3",
+    "postcss": "^8.5.3",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.4"
+  }
+}

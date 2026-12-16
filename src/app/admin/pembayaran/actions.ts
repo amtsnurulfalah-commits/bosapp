@@ -1,0 +1,46 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { requireSuperAdmin } from "@/lib/session";
+import { verifyPaymentSubmission } from "@/lib/billing/verify";
+import { createSignedStorageUrl } from "@/lib/storage";
+import { okResult, type ActionResult } from "@/lib/action-result";
+
+export async function approvePaymentAction(
+  submissionId: string,
+  receivedAmountIdr: number
+) {
+  const ctx = await requireSuperAdmin();
+  const res = await verifyPaymentSubmission(ctx.user.id, submissionId, {
+    action: "approve",
+    receivedAmountIdr,
+  });
+  if (res.ok) {
+    revalidatePath("/admin/pembayaran");
+    revalidatePath("/admin");
+    revalidatePath("/app/langgananku");
+  }
+  return res;
+}
+
+export async function rejectPaymentAction(submissionId: string, reason: string) {
+  const ctx = await requireSuperAdmin();
+  const res = await verifyPaymentSubmission(ctx.user.id, submissionId, {
+    action: "reject",
+    reason,
+  });
+  if (res.ok) {
+    revalidatePath("/admin/pembayaran");
+    revalidatePath("/admin");
+    revalidatePath("/app/langgananku");
+  }
+  return res;
+}
+
+export async function getProofSignedUrlAction(
+  proofPath: string
+): Promise<ActionResult<{ url: string | null }>> {
+  await requireSuperAdmin();
+  const url = await createSignedStorageUrl(proofPath, 600);
+  return okResult({ url });
+}
