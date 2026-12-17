@@ -1,5 +1,6 @@
 import { withPlatformTx } from "@/lib/db/platform";
 import {
+  formatGmailUserError,
   isGmailConfigured,
   sendViaGmailApi,
   type EmailAttachment,
@@ -29,6 +30,7 @@ export interface SendLoggedEmailParams {
 export interface SendLoggedEmailResult {
   sent: boolean;
   errorMessage?: string;
+  userErrorMessage?: string;
 }
 
 /**
@@ -40,10 +42,13 @@ export async function sendLoggedEmail(
 ): Promise<SendLoggedEmailResult> {
   let status: "sent" | "failed" = "sent";
   let errorMessage: string | null = null;
+  let userErrorMessage: string | null = null;
 
   if (!isGmailConfigured()) {
     status = "failed";
     errorMessage = "Relai Gmail API belum dikonfigurasi pada environment server.";
+    userErrorMessage =
+      "Layanan pengiriman email belum dikonfigurasi pada server. Hubungi pengelola platform BOSAPP.";
   } else {
     try {
       await sendViaGmailApi({
@@ -56,6 +61,10 @@ export async function sendLoggedEmail(
       status = "failed";
       errorMessage =
         err instanceof Error ? err.message : "Gagal mengirim email melalui Gmail API.";
+      userErrorMessage = formatGmailUserError(
+        err,
+        "Gagal mengirim email melalui Gmail API. Silakan coba lagi nanti."
+      );
     }
   }
 
@@ -86,5 +95,9 @@ export async function sendLoggedEmail(
 
   return status === "sent"
     ? { sent: true }
-    : { sent: false, errorMessage: errorMessage ?? undefined };
+    : {
+        sent: false,
+        errorMessage: errorMessage ?? undefined,
+        userErrorMessage: userErrorMessage ?? errorMessage ?? undefined,
+      };
 }

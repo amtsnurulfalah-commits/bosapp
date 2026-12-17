@@ -291,6 +291,7 @@ export async function resendInvitationEmail(
        from email_logs
        where school_id = $1
          and kind = 'user_invitation'
+         and status = 'sent'
          and (recipients @> $2::jsonb or recipients @> $3::jsonb)
        order by created_at desc
        limit 1`,
@@ -328,7 +329,7 @@ export async function resendInvitationEmail(
   if (!sendRes.sent) {
     return errResult(
       "UNKNOWN",
-      sendRes.errorMessage ||
+      sendRes.userErrorMessage ||
         `Gagal mengirim ulang email undangan ke ${invitation.email}. Silakan coba lagi nanti.`
     );
   }
