@@ -23,6 +23,7 @@ Seluruh modal fungsional di BOSAPP dibangun di atas dua komponen dasar berikut:
 | :---: | --- | --- | --- |
 | 1 | `Modal` | `src/components/ui/Modal.tsx` | Komponen dialog modal dasar dengan `role="dialog"` dan `aria-modal="true"`. Dilengkapi *focus trap* (`Tab` / `Shift+Tab`), penutupan dengan tombol `Escape`, penutupan klik backdrop opsional (`closeOnBackdrop`, default `true`), penguncian scroll body, pengembalian fokus ke elemen sebelumnya saat ditutup, serta mekanisme penjaga agar hanya satu modal yang aktif dalam satu waktu. |
 | 2 | `ConfirmModal` | `src/components/ui/ConfirmModal.tsx` | Wrapper di atas `Modal` untuk dialog konfirmasi standar. Menampilkan ikon informasi atau peringatan (`danger`), judul, pesan, konten tambahan (`children`), serta tombol aksi `Batal` dan konfirmasi (dengan dukungan state `loading`). |
+| 3 | `ImageLightbox` | `src/components/ui/ImageLightbox.tsx` | Dialog pratinjau gambar layar penuh (`role="dialog"`, `aria-modal="true"`, `z-[70]`, `no-print`) dengan mode *view-only* + kontrol zoom (`50%`–`300%`, *double-click* zoom, drag/pan saat diperbesar), penutupan via `Escape` / klik luar, penguncian scroll body, dan fallback aman jika gambar gagal dimuat. Dipakai untuk pratinjau Logo & QRIS di Pengaturan Admin, QRIS & Bukti Bayar di Langgananku, Logo KOP di Pengaturan Sekolah & Pratinjau Dokumen, serta Bukti Bayar di `/admin/pembayaran` (dikecualikan untuk foto profil Google & logo navigasi brand). |
 
 ---
 
@@ -169,16 +170,14 @@ Seluruh modal fungsional di BOSAPP dibangun di atas dua komponen dasar berikut:
   - Textarea alasan penolakan (wajib diisi, akan ditampilkan ke tenant).
   - Tombol `Batal` dan `Tolak Pengajuan` (danger).
 
-#### 11. Modal Pratinjau Bukti Pembayaran
-- **Komponen / File:** Inline `Modal` (`maxWidthClass="max-w-xl"`) di `PembayaranAdminClient` (`src/app/admin/pembayaran/PembayaranAdminClient.tsx`)
-- **Basis:** `Modal`
-- **Lokasi Tampil:** `/admin/pembayaran`
-- **Akses / Peran:** Khusus `super_admin`
-- **Pemicu:** Klik tombol **Bukti** pada baris pengajuan pembayaran yang memiliki lampiran bukti (`proofPath`).
-- **Judul:** *(Tanpa header teks — modal pratinjau gambar)*
+#### 11. Lightbox Pratinjau Bukti Pembayaran
+- **Komponen / File:** `ImageLightbox` di `PembayaranAdminClient` (`src/app/admin/pembayaran/PembayaranAdminClient.tsx`) dan `LangganankuClient` (`src/app/app/langgananku/LangganankuClient.tsx`)
+- **Basis:** `ImageLightbox` (`view-only + zoom`, `no-print`)
+- **Lokasi Tampil:** `/admin/pembayaran` (`super_admin`) dan `/app/langgananku` (`school_admin` pemilik sekolah)
+- **Akses / Peran:** `super_admin` dan `school_admin` pemilik `schoolId` (dilindungi RBAC pada `/api/media/.../payment-proofs/*`)
+- **Pemicu:** Klik tombol **Bukti** (Admin) atau **Lihat Bukti** (Tenant) pada baris pengajuan pembayaran yang memiliki lampiran bukti (`proofPath`).
 - **Isi & Aksi:**
-  - Menampilkan gambar bukti pembayaran (`<img alt="Bukti Pembayaran" />`).
-  - Tombol `Tutup`.
+  - Menampilkan gambar bukti pembayaran layar penuh dengan Zoom In/Out/Reset, *double-click* zoom, drag/pan, dan tombol `Tutup` (`Esc` / klik luar).
 
 #### 12. Modal Konfirmasi Suspend / Pulihkan Tenant
 - **Komponen / File:** Inline `ConfirmModal` di `TenantAdminClient` (`src/app/admin/tenant/TenantAdminClient.tsx`)

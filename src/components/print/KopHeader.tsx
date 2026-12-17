@@ -1,4 +1,5 @@
 import React from "react";
+import { LightboxImage } from "@/components/ui/LightboxImage";
 import type { KopLine } from "@/lib/db/repositories/tenant";
 
 export interface PrintSchoolProfile {
@@ -26,8 +27,14 @@ export function KopHeader({ school }: { school: PrintSchoolProfile }) {
     <div className="kop-wrap">
       <div className="kop-logo">
         {school.logoLeftUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={school.logoLeftUrl} alt="Logo Kiri" />
+          <LightboxImage
+            src={school.logoLeftUrl}
+            alt="Logo Kiri"
+            caption={`Logo Kiri — ${school.name}`}
+            wrapperClassName="w-full h-full"
+            imgClassName="max-w-full max-h-full object-contain"
+            hideFallbackOnPrint
+          />
         ) : null}
       </div>
 
@@ -63,8 +70,14 @@ export function KopHeader({ school }: { school: PrintSchoolProfile }) {
 
       <div className="kop-logo">
         {school.logoCount === 2 && school.logoRightUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={school.logoRightUrl} alt="Logo Kanan" />
+          <LightboxImage
+            src={school.logoRightUrl}
+            alt="Logo Kanan"
+            caption={`Logo Kanan — ${school.name}`}
+            wrapperClassName="w-full h-full"
+            imgClassName="max-w-full max-h-full object-contain"
+            hideFallbackOnPrint
+          />
         ) : null}
       </div>
     </div>

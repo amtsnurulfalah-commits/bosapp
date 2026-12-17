@@ -1,5 +1,7 @@
 import { assertNotPlatformEmailForTenant } from "@/lib/auth";
 import { withPlatformTx } from "@/lib/db/platform";
+import { sendLoggedEmail } from "@/lib/email/send";
+import { buildWelcomeEmail } from "@/lib/email/templates/welcome";
 import { CURRENT_LEGAL_VERSION } from "@/lib/legal-platform";
 import { addPlanDuration } from "@/lib/plans";
 import { registerTenantSchema, zodToFieldErrors, type RegisterTenantInput } from "@/lib/zod/tenant";
@@ -199,9 +201,10 @@ export async function registerTenant(
         id: string;
         duration_unit: "day" | "month";
         duration_value: number;
+        trial_print_limit: number | null;
       }>(
         ["plans"],
-        `select id, duration_unit, duration_value
+        `select id, duration_unit, duration_value, trial_print_limit
          from plans
          where is_trial = true
          order by display_order asc
@@ -317,26 +320,38 @@ export async function registerTenant(
         [subId, schoolId]
       );
 
-      // 7. Catat antrean email selamat datang (relai Gmail API aktif pada Fase 7) [I46]
-      await tx.query(
-        ["email_logs"],
-        `insert into email_logs (school_id, kind, recipients, status, error_message)
-         values ($1, 'welcome', $2::jsonb, 'failed', $3)`,
-        [
-          schoolId,
-          JSON.stringify([userEmail.toLowerCase()]),
-          "Antrian Fase 3: relai Gmail API belum aktif (akan dikirim ulang pada Fase 7).",
-        ]
-      );
-
       return {
         schoolId,
         schoolCode,
         trialEndsAtIso: trialEndsAt.toISOString(),
+        trialDays:
+          trialPlan.duration_unit === "day" && trialPlan.duration_value > 0
+            ? trialPlan.duration_value
+            : 7,
+        trialPrintLimit: trialPlan.trial_print_limit ?? 3,
       };
     });
 
-    return okResult(result);
+    // 7. Kirim email selamat datang via relai Gmail API (tidak membatalkan pendaftaran jika gagal)
+    const welcomeMail = buildWelcomeEmail({
+      schoolName: input.name,
+      adminName: input.headName || input.name,
+      trialDays: result.trialDays,
+      trialPrintLimit: result.trialPrintLimit,
+    });
+    await sendLoggedEmail({
+      schoolId: result.schoolId,
+      kind: "welcome",
+      recipients: [userEmail.toLowerCase()],
+      subject: welcomeMail.subject,
+      html: welcomeMail.html,
+    }).catch(() => undefined);
+
+    return okResult({
+      schoolId: result.schoolId,
+      schoolCode: result.schoolCode,
+      trialEndsAtIso: result.trialEndsAtIso,
+    });
   } catch (error) {
     const errObj = error as {
       code?: string;

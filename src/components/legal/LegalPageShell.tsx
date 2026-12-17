@@ -1,6 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import type { LegalPlatformContext } from "@/lib/legal-platform";
+import { BrandLogoImage } from "@/components/ui/BrandLogoImage";
 import {
   getBrandInitials,
   LEGAL_LINKS,
@@ -58,16 +59,14 @@ export function LegalPageShell({
                   : "bg-gradient-primary text-white font-bold text-sm"
               }`}
             >
-              {platform.logoUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={platform.logoUrl}
-                  alt={platform.platformName}
-                  className="w-full h-full object-contain p-1"
-                />
-              ) : (
-                getBrandInitials(platform.platformName)
-              )}
+              <BrandLogoImage
+                src={platform.logoUrl}
+                alt={platform.platformName}
+                fallbackText={getBrandInitials(platform.platformName)}
+                fallbackClassName={
+                  platform.logoUrl ? "text-primary font-bold text-sm" : ""
+                }
+              />
             </div>
             <div className="min-w-0">
               <p className="text-sm font-bold text-neutral-900 leading-none truncate">

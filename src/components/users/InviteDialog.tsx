@@ -44,10 +44,17 @@ export function InviteDialog({ remainingSlots, accountLimit }: InviteDialogProps
         return;
       }
 
-      showToast(
-        `Undangan untuk ${res.data.email} dibuat. Pengguna dapat langsung masuk dengan Google.`,
-        "success"
-      );
+      if (res.data.emailSent) {
+        showToast(
+          `Undangan untuk ${res.data.email} dibuat dan email undangan telah dikirim.`,
+          "success"
+        );
+      } else {
+        showToast(
+          "Undangan tersimpan, namun email gagal dikirim — pengguna tetap dapat langsung masuk dengan Google atau klik Kirim Ulang.",
+          "error"
+        );
+      }
       setEmail("");
       setRole("school_staff");
       setOpen(false);

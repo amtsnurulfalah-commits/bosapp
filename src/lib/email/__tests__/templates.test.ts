@@ -65,4 +65,27 @@ describe("Templat email transaksional & Invoice PDF", () => {
     });
     expect(pdf.subarray(0, 8).toString("ascii")).toBe("%PDF-1.4");
   });
+
+  it("melakukan HTML escaping dan normalisasi trailing slash pada URL email", () => {
+    const inv = buildUserInvitationEmail({
+      schoolName: `SDN <1> & "Maju"`,
+      role: "school_admin",
+      appUrl: "https://mybosapp.vercel.app///",
+    });
+    expect(inv.html).toContain("SDN &lt;1&gt; &amp; &quot;Maju&quot;");
+    expect(inv.html).toContain('href="https://mybosapp.vercel.app/masuk"');
+    expect(inv.html).not.toContain("mybosapp.vercel.app//masuk");
+    expect(inv.html).toContain("Admin Sekolah");
+
+    const w = buildWelcomeEmail({
+      schoolName: "MTs <Uji>",
+      adminName: `Pak "Budi"`,
+      trialDays: 7,
+      trialPrintLimit: 3,
+      appUrl: "https://mybosapp.vercel.app/",
+    });
+    expect(w.html).toContain("Pak &quot;Budi&quot;");
+    expect(w.html).toContain("MTs &lt;Uji&gt;");
+    expect(w.html).toContain('href="https://mybosapp.vercel.app/app/dashboard"');
+  });
 });

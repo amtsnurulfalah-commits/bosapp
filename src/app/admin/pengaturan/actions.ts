@@ -5,11 +5,14 @@ import { requireSuperAdmin } from "@/lib/session";
 import { withPlatformTx } from "@/lib/db/platform";
 import {
   createBankAccount,
+  getPlatformSettings,
   normalizeSocialLinks,
   updatePlatformSettings,
   type SocialLinkItem,
 } from "@/lib/db/repositories/platform";
 import {
+  buildPlatformAssetPath,
+  deleteFromStorage,
   getPublicStorageUrl,
   uploadToStorage,
   validateImageFile,
@@ -22,6 +25,7 @@ function revalidateBrandingPaths() {
   revalidatePath("/app", "layout");
   revalidatePath("/app/langgananku");
   revalidatePath("/");
+  revalidatePath("/masuk");
   revalidatePath("/syarat-ketentuan");
   revalidatePath("/kebijakan-privasi");
   revalidatePath("/keamanan-data");
@@ -148,12 +152,19 @@ export async function uploadPlatformAssetAction(formData: FormData) {
 
   try {
     const validated = await validateImageFile(file);
-    const objectPath = kind === "logo" ? "platform/logo.png" : "platform/qris.png";
+    const current = await getPlatformSettings();
+    const oldPath = kind === "logo" ? current?.logoPath : current?.qrisImagePath;
+    const objectPath = buildPlatformAssetPath(kind, validated.extension);
+
     await uploadToStorage(objectPath, validated.buffer, validated.contentType);
     await updatePlatformSettings(
       kind === "logo" ? { logoPath: objectPath } : { qrisImagePath: objectPath },
       ctx.user.id
     );
+
+    if (oldPath && oldPath !== objectPath) {
+      await deleteFromStorage(oldPath);
+    }
 
     revalidateBrandingPaths();
     return okResult({ path: objectPath, url: getPublicStorageUrl(objectPath) });

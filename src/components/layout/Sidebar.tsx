@@ -17,6 +17,7 @@ import {
   IconSliders,
   IconUsers,
 } from "@/components/ui/Icons";
+import { BrandLogoImage } from "@/components/ui/BrandLogoImage";
 import {
   ADMIN_NAV_GROUPS,
   formatTenantStatusBadge,
@@ -143,16 +144,18 @@ export function Sidebar({
                 : "bg-gradient-primary text-white font-bold text-sm"
           }`}
         >
-          {logoUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={logoUrl}
-              alt={platformName}
-              className="w-full h-full object-contain p-1"
-            />
-          ) : (
-            getBrandInitials(platformName)
-          )}
+          <BrandLogoImage
+            src={logoUrl}
+            alt={platformName}
+            fallbackText={getBrandInitials(platformName)}
+            fallbackClassName={
+              logoUrl
+                ? isAdmin
+                  ? "text-white font-bold text-sm"
+                  : "text-primary font-bold text-sm"
+                : ""
+            }
+          />
         </div>
         <div className={`min-w-0 ${collapsed ? "md:hidden" : ""}`}>
           <p

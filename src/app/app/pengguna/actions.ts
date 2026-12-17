@@ -3,17 +3,29 @@
 import { revalidatePath } from "next/cache";
 import { CACHE_TAGS, safeRevalidateTag } from "@/lib/cache-tags";
 import { requireTenantSession } from "@/lib/session";
-import { cancelInvitation, createInvitation } from "@/lib/users/invitations";
+import {
+  cancelInvitation,
+  createInvitation,
+  resendInvitationEmail,
+  type CreateInvitationResult,
+} from "@/lib/users/invitations";
 import { setMemberStatus } from "@/lib/users/membership";
 import { errResult, type ActionResult } from "@/lib/action-result";
 import type { InviteUserInput } from "@/lib/zod/users";
 
 export async function inviteUserAction(
   input: InviteUserInput
-): Promise<ActionResult<{ invitationId: string; email: string; role: "school_admin" | "school_staff" }>> {
+): Promise<ActionResult<CreateInvitationResult>> {
   const ctx = await requireTenantSession();
   if (ctx.role !== "school_admin") {
     return errResult("FORBIDDEN", "Hanya Admin Sekolah yang dapat mengundang pengguna.");
+  }
+  if (ctx.tenantState?.isReadOnly) {
+    return errResult(
+      "FORBIDDEN",
+      ctx.tenantState.reasonMessage ||
+        "Langganan sekolah sedang tidak aktif. Aksi manajemen pengguna dikunci sementara."
+    );
   }
 
   const res = await createInvitation(ctx.user.id, ctx.schoolId, input);
@@ -31,6 +43,13 @@ export async function cancelInvitationAction(
   if (ctx.role !== "school_admin") {
     return errResult("FORBIDDEN", "Hanya Admin Sekolah yang dapat membatalkan undangan.");
   }
+  if (ctx.tenantState?.isReadOnly) {
+    return errResult(
+      "FORBIDDEN",
+      ctx.tenantState.reasonMessage ||
+        "Langganan sekolah sedang tidak aktif. Aksi manajemen pengguna dikunci sementara."
+    );
+  }
 
   const res = await cancelInvitation(ctx.user.id, ctx.schoolId, invitationId);
   if (res.ok) {
@@ -40,6 +59,27 @@ export async function cancelInvitationAction(
   return res;
 }
 
+export async function resendInvitationAction(
+  invitationId: string
+): Promise<ActionResult<{ email: string; emailSent: boolean; emailError?: string }>> {
+  const ctx = await requireTenantSession();
+  if (ctx.role !== "school_admin") {
+    return errResult(
+      "FORBIDDEN",
+      "Hanya Admin Sekolah yang dapat mengirim ulang email undangan."
+    );
+  }
+  if (ctx.tenantState?.isReadOnly) {
+    return errResult(
+      "FORBIDDEN",
+      ctx.tenantState.reasonMessage ||
+        "Langganan sekolah sedang tidak aktif. Aksi manajemen pengguna dikunci sementara."
+    );
+  }
+
+  return resendInvitationEmail(ctx.user.id, ctx.schoolId, invitationId);
+}
+
 export async function toggleMemberStatusAction(
   memberId: string,
   nextStatus: "active" | "disabled"
@@ -47,6 +87,13 @@ export async function toggleMemberStatusAction(
   const ctx = await requireTenantSession();
   if (ctx.role !== "school_admin") {
     return errResult("FORBIDDEN", "Hanya Admin Sekolah yang dapat mengubah status anggota.");
+  }
+  if (ctx.tenantState?.isReadOnly) {
+    return errResult(
+      "FORBIDDEN",
+      ctx.tenantState.reasonMessage ||
+        "Langganan sekolah sedang tidak aktif. Aksi manajemen pengguna dikunci sementara."
+    );
   }
 
   const res = await setMemberStatus(ctx.user.id, ctx.schoolId, memberId, nextStatus);

@@ -1,6 +1,8 @@
 import { assertNotPlatformEmailForTenant } from "@/lib/auth";
 import { withPlatformTx } from "@/lib/db/platform";
 import { withTenantTx } from "@/lib/db/tenant";
+import { sendLoggedEmail } from "@/lib/email/send";
+import { buildUserInvitationEmail } from "@/lib/email/templates/user_invitation";
 import {
   cancelInvitationSchema,
   inviteUserSchema,
@@ -8,6 +10,8 @@ import {
 } from "@/lib/zod/users";
 import { zodToFieldErrors } from "@/lib/zod/tenant";
 import { errResult, okResult, type ActionResult } from "@/lib/action-result";
+
+export const INVITATION_RESEND_COOLDOWN_SECONDS = 60;
 
 export interface AccountLimitCheck {
   allowed: boolean;
@@ -101,11 +105,19 @@ export async function getSchoolAccountUsage(schoolId: string): Promise<SchoolAcc
   });
 }
 
+export interface CreateInvitationResult {
+  invitationId: string;
+  email: string;
+  role: "school_admin" | "school_staff";
+  emailSent: boolean;
+  emailError?: string;
+}
+
 export async function createInvitation(
   adminUserId: string,
   schoolId: string,
   rawInput: InviteUserInput
-): Promise<ActionResult<{ invitationId: string; email: string; role: "school_admin" | "school_staff" }>> {
+): Promise<ActionResult<CreateInvitationResult>> {
   const parsed = inviteUserSchema.safeParse(rawInput);
   if (!parsed.success) {
     return errResult(
@@ -166,21 +178,32 @@ export async function createInvitation(
       return rows[0].id;
     });
 
-    // Catat antrean email undangan (relai Gmail API aktif pada Fase 7) [I46]
-    await withPlatformTx(async (tx) => {
-      await tx.query(
-        ["email_logs"],
-        `insert into email_logs (school_id, kind, recipients, status, error_message)
-         values ($1, 'user_invitation', $2::jsonb, 'failed', $3)`,
-        [
-          schoolId,
-          JSON.stringify([email]),
-          "Antrian Fase 3: relai Gmail API belum aktif (akan dikirim ulang pada Fase 7).",
-        ]
+    const schoolName = await withPlatformTx(async (tx) => {
+      const { rows } = await tx.query<{ name: string }>(
+        ["schools"],
+        `select name from schools where id = $1 limit 1`,
+        [schoolId]
       );
+      return rows[0]?.name || "Sekolah Anda";
     });
 
-    return okResult({ invitationId, email, role });
+    const normalizedEmail = email.trim().toLowerCase();
+    const mail = buildUserInvitationEmail({ schoolName, role });
+    const sendRes = await sendLoggedEmail({
+      schoolId,
+      kind: "user_invitation",
+      recipients: [normalizedEmail],
+      subject: mail.subject,
+      html: mail.html,
+    });
+
+    return okResult({
+      invitationId,
+      email,
+      role,
+      emailSent: sendRes.sent,
+      emailError: sendRes.errorMessage,
+    });
   } catch (err) {
     const e = err as { code?: string; message?: string };
     if (e.code === "23505") {
@@ -219,4 +242,99 @@ export async function cancelInvitation(
   }
 
   return okResult({ cancelled: true });
+}
+
+export async function resendInvitationEmail(
+  adminUserId: string,
+  schoolId: string,
+  invitationId: string
+): Promise<ActionResult<{ email: string; emailSent: boolean; emailError?: string }>> {
+  const parsed = cancelInvitationSchema.safeParse({ invitationId });
+  if (!parsed.success) {
+    return errResult("VALIDATION", "ID undangan tidak valid.");
+  }
+
+  const invitation = await withTenantTx(adminUserId, async (client) => {
+    const { rows } = await client.query<{
+      id: string;
+      email: string;
+      role: "school_admin" | "school_staff";
+      status: string;
+    }>(
+      `select id, email, role, status
+       from invitations
+       where id = $1 and school_id = $2
+       limit 1`,
+      [parsed.data.invitationId, schoolId]
+    );
+    return rows[0] ?? null;
+  });
+
+  if (!invitation || invitation.status !== "pending") {
+    return errResult(
+      "NOT_FOUND",
+      "Undangan tidak ditemukan atau sudah tidak berstatus menunggu."
+    );
+  }
+
+  const normalizedEmail = invitation.email.trim().toLowerCase();
+
+  const meta = await withPlatformTx(async (tx) => {
+    const { rows: schoolRows } = await tx.query<{ name: string }>(
+      ["schools"],
+      `select name from schools where id = $1 limit 1`,
+      [schoolId]
+    );
+    const { rows: logRows } = await tx.query<{ created_at: Date }>(
+      ["email_logs"],
+      `select created_at
+       from email_logs
+       where school_id = $1
+         and kind = 'user_invitation'
+         and (recipients @> $2::jsonb or recipients @> $3::jsonb)
+       order by created_at desc
+       limit 1`,
+      [schoolId, JSON.stringify([normalizedEmail]), JSON.stringify([invitation.email])]
+    );
+    return {
+      schoolName: schoolRows[0]?.name || "Sekolah Anda",
+      lastAttemptAt: logRows[0]?.created_at ? new Date(logRows[0].created_at) : null,
+    };
+  });
+
+  if (meta.lastAttemptAt) {
+    const elapsedSec = Math.floor((Date.now() - meta.lastAttemptAt.getTime()) / 1000);
+    if (elapsedSec < INVITATION_RESEND_COOLDOWN_SECONDS) {
+      const waitSec = Math.max(1, INVITATION_RESEND_COOLDOWN_SECONDS - elapsedSec);
+      return errResult(
+        "VALIDATION",
+        `Tunggu ${waitSec} detik sebelum mengirim ulang email undangan ke ${invitation.email}.`
+      );
+    }
+  }
+
+  const mail = buildUserInvitationEmail({
+    schoolName: meta.schoolName,
+    role: invitation.role,
+  });
+  const sendRes = await sendLoggedEmail({
+    schoolId,
+    kind: "user_invitation",
+    recipients: [normalizedEmail],
+    subject: mail.subject,
+    html: mail.html,
+  });
+
+  if (!sendRes.sent) {
+    return errResult(
+      "UNKNOWN",
+      sendRes.errorMessage ||
+        `Gagal mengirim ulang email undangan ke ${invitation.email}. Silakan coba lagi nanti.`
+    );
+  }
+
+  return okResult({
+    email: invitation.email,
+    emailSent: true,
+  });
 }

@@ -37,7 +37,12 @@ export function UserMenuDropdown({
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [avatarFailed, setAvatarFailed] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setAvatarFailed(false);
+  }, [userImage]);
 
   const handleExpired = () => {
     router.replace("/masuk?reason=expired");
@@ -113,11 +118,13 @@ export function UserMenuDropdown({
           className="flex items-center gap-2.5 pl-1.5 pr-2 sm:pr-2.5 py-1.5 rounded-xl border border-neutral-200/80 bg-white/90 hover:bg-neutral-50 hover:border-neutral-300/90 transition-all shadow-sm"
         >
           <div className="relative shrink-0">
-            {userImage ? (
+            {userImage && !avatarFailed ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={userImage}
                 alt={userName}
+                referrerPolicy="no-referrer"
+                onError={() => setAvatarFailed(true)}
                 className="w-8 h-8 rounded-full object-cover ring-1 ring-neutral-200"
               />
             ) : (
@@ -158,11 +165,13 @@ export function UserMenuDropdown({
           >
             <div className="flex items-start gap-3">
               <div className="relative shrink-0">
-                {userImage ? (
+                {userImage && !avatarFailed ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={userImage}
                     alt={userName}
+                    referrerPolicy="no-referrer"
+                    onError={() => setAvatarFailed(true)}
                     className="w-10 h-10 rounded-full object-cover ring-1 ring-neutral-200"
                   />
                 ) : (

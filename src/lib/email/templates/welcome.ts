@@ -1,4 +1,4 @@
-import { renderEmailShell } from "./layout";
+import { escapeHtml, renderEmailShell, resolveAppBaseUrl } from "./layout";
 
 export function buildWelcomeEmail(params: {
   schoolName: string;
@@ -7,13 +7,14 @@ export function buildWelcomeEmail(params: {
   trialPrintLimit: number;
   appUrl?: string;
 }): { subject: string; html: string } {
-  const baseUrl = params.appUrl || process.env.NEXT_PUBLIC_APP_URL || "https://bosapp.vercel.app";
+  const baseUrl = resolveAppBaseUrl(params.appUrl);
   const subject = `Selamat Datang di BOSAPP — ${params.schoolName}`;
   const html = renderEmailShell({
     title: "Selamat Datang di BOSAPP",
+    appUrl: baseUrl,
     bodyHtml: `
-      <p>Halo <strong>${params.adminName}</strong>,</p>
-      <p>Pendaftaran <strong>${params.schoolName}</strong> di BOSAPP berhasil! Masa coba gratis <strong>${params.trialDays} hari</strong> telah aktif secara otomatis.</p>
+      <p>Halo <strong>${escapeHtml(params.adminName)}</strong>,</p>
+      <p>Pendaftaran <strong>${escapeHtml(params.schoolName)}</strong> di BOSAPP berhasil! Masa coba gratis <strong>${params.trialDays} hari</strong> telah aktif secara otomatis.</p>
       <ul style="padding-left:18px;margin:12px 0;">
         <li>Lengkapi profil sekolah, KOP surat, dan logo pada menu <strong>Pengaturan</strong>.</li>
         <li>Susun 10 tipe dokumen SPJ BOS yang saling terhubung dari Surat Pesanan hingga Surat Tanda Terima.</li>

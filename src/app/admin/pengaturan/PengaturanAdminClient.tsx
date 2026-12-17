@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { Card, CardBody, CardFooter, CardHeader } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/Field";
+import { LightboxImage } from "@/components/ui/LightboxImage";
 import { useToast } from "@/components/ui/toast-host";
 import type {
   BankAccountRecord,
@@ -259,16 +260,18 @@ export function PengaturanAdminClient({
         <Card>
           <CardHeader>
             <h2 className="text-sm font-semibold text-neutral-900">
-              Logo Platform (`platform/logo.png`)
+              Logo Platform
             </h2>
           </CardHeader>
           <CardBody className="space-y-3">
             {logoUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+              <LightboxImage
                 src={logoUrl}
                 alt="Logo Platform"
-                className="w-20 h-20 rounded-xl object-contain border border-neutral-200 p-1"
+                caption={`Logo Platform — ${platformName}`}
+                wrapperClassName="w-20 h-20 rounded-xl border border-neutral-200 p-1 bg-white"
+                imgClassName="w-full h-full object-contain"
+                fallbackText="Logo"
               />
             ) : (
               <div className="w-20 h-20 rounded-xl bg-gradient-primary text-white font-bold text-xl flex items-center justify-center">
@@ -288,16 +291,18 @@ export function PengaturanAdminClient({
         <Card>
           <CardHeader>
             <h2 className="text-sm font-semibold text-neutral-900">
-              Gambar QRIS (`platform/qris.png`)
+              Gambar QRIS
             </h2>
           </CardHeader>
           <CardBody className="space-y-3">
             {qrisUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+              <LightboxImage
                 src={qrisUrl}
                 alt="QRIS BOSAPP"
-                className="w-32 h-32 rounded-xl object-contain border border-neutral-200 p-1"
+                caption={`Gambar QRIS — ${platformName}`}
+                wrapperClassName="w-32 h-32 rounded-xl border border-neutral-200 p-1 bg-white"
+                imgClassName="w-full h-full object-contain"
+                fallbackText="QRIS"
               />
             ) : (
               <p className="text-xs text-neutral-500">Belum ada gambar QRIS diunggah.</p>

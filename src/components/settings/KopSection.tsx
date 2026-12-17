@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { Card, CardBody, CardFooter, CardHeader } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
+import { LightboxImage } from "@/components/ui/LightboxImage";
 import { IconDocument } from "@/components/ui/Icons";
 import { useToast } from "@/components/ui/toast-host";
 import type { KopLine, TenantSchoolRecord } from "@/lib/db/repositories/tenant";
@@ -128,11 +129,13 @@ export function KopSection({
             <div className="flex items-center justify-between gap-4 pb-3 border-b-[3px] border-double border-neutral-900">
               <div className="w-16 h-16 shrink-0 flex items-center justify-center">
                 {logoLeftUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
+                  <LightboxImage
                     src={logoLeftUrl}
                     alt="Logo Kiri"
-                    className="max-w-full max-h-full object-contain"
+                    caption="Logo Kiri KOP Sekolah"
+                    wrapperClassName="w-16 h-16 rounded-lg"
+                    imgClassName="max-w-full max-h-full object-contain"
+                    fallbackText="Logo Kiri"
                   />
                 ) : (
                   <div className="w-14 h-14 rounded-lg border border-dashed border-neutral-300 text-[10px] text-neutral-400 flex items-center justify-center text-center">
@@ -175,11 +178,13 @@ export function KopSection({
               {logoCount === 2 ? (
                 <div className="w-16 h-16 shrink-0 flex items-center justify-center">
                   {logoRightUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
+                    <LightboxImage
                       src={logoRightUrl}
                       alt="Logo Kanan"
-                      className="max-w-full max-h-full object-contain"
+                      caption="Logo Kanan KOP Sekolah"
+                      wrapperClassName="w-16 h-16 rounded-lg"
+                      imgClassName="max-w-full max-h-full object-contain"
+                      fallbackText="Logo Kanan"
                     />
                   ) : (
                     <div className="w-14 h-14 rounded-lg border border-dashed border-neutral-300 text-[10px] text-neutral-400 flex items-center justify-center text-center">

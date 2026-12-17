@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { CACHE_TAGS, safeRevalidateTag } from "@/lib/cache-tags";
 import { requireSuperAdmin } from "@/lib/session";
 import { verifyPaymentSubmission } from "@/lib/billing/verify";
-import { createSignedStorageUrl } from "@/lib/storage";
+import { classifyMediaPath } from "@/lib/media-access";
+import { getProtectedProofUrl } from "@/lib/storage";
 import { okResult, type ActionResult } from "@/lib/action-result";
 
 export async function approvePaymentAction(
@@ -44,6 +45,10 @@ export async function getProofSignedUrlAction(
   proofPath: string
 ): Promise<ActionResult<{ url: string | null }>> {
   await requireSuperAdmin();
-  const url = await createSignedStorageUrl(proofPath, 600);
+  const decision = classifyMediaPath(proofPath);
+  if (!decision.allowed || decision.access !== "payment_proof") {
+    return okResult({ url: null });
+  }
+  const url = getProtectedProofUrl(decision.normalizedPath);
   return okResult({ url });
 }

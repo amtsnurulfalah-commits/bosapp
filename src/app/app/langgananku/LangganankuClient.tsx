@@ -4,7 +4,10 @@ import React, { useMemo, useState } from "react";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import { ImageLightbox } from "@/components/ui/ImageLightbox";
+import { LightboxImage } from "@/components/ui/LightboxImage";
 import { useToast } from "@/components/ui/toast-host";
+import { buildProtectedProofUrl } from "@/lib/media-access";
 import { formatRupiah } from "@/lib/format/idr";
 import { formatDateID } from "@/lib/format/date";
 import {
@@ -95,10 +98,14 @@ export function LangganankuClient({
   const [topupBankId, setTopupBankId] = useState(banks[0]?.id ?? "");
   const [submittingTopup, setSubmittingTopup] = useState(false);
 
-  // Batal & Unggah Bukti
+  // Batal, Unggah & Pratinjau Bukti
   const [cancelTarget, setCancelTarget] = useState<SubmissionSummary | null>(null);
   const [busyCancel, setBusyCancel] = useState(false);
   const [uploadingId, setUploadingId] = useState<string | null>(null);
+  const [proofPreview, setProofPreview] = useState<{
+    url: string;
+    caption: string;
+  } | null>(null);
 
   const selectedPlan = paidPlans.find((p) => p.id === selectedPlanId);
   const uniqueCheck = validateUniqueBalanceUsage(reqUnique, uniqueBalanceIdr);
@@ -353,12 +360,16 @@ export function LangganankuClient({
                     </select>
                   )}
                   {pkgMethod === "qris" && qrisUrl && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={qrisUrl}
-                      alt="QRIS BOSAPP"
-                      className="w-40 h-40 object-contain border rounded-xl mx-auto"
-                    />
+                    <div className="flex justify-center">
+                      <LightboxImage
+                        src={qrisUrl}
+                        alt="QRIS BOSAPP"
+                        caption="QRIS Pembayaran BOSAPP"
+                        wrapperClassName="w-40 h-40 rounded-xl border border-neutral-200 bg-white p-1"
+                        imgClassName="w-full h-full object-contain"
+                        fallbackText="QRIS tidak tersedia"
+                      />
+                    </div>
                   )}
                 </div>
               )}
@@ -536,6 +547,23 @@ export function LangganankuClient({
                         >
                           Unduh Invoice
                         </a>
+                        {s.proofPath && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const url = buildProtectedProofUrl(s.proofPath);
+                              if (url) {
+                                setProofPreview({
+                                  url,
+                                  caption: `Bukti Pembayaran — ${s.invoiceNumber}`,
+                                });
+                              }
+                            }}
+                            className="inline-flex px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-info-light text-info-700 hover:bg-info-light/80"
+                          >
+                            Lihat Bukti
+                          </button>
+                        )}
                         {s.status === "pending_verification" && s.totalDueIdr > 0 && (
                           <label className="inline-flex px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-neutral-100 text-neutral-700 hover:bg-neutral-200 cursor-pointer">
                             {uploadingId === s.id
@@ -621,6 +649,14 @@ export function LangganankuClient({
         title="Batalkan pengajuan ini?"
         message={`Pengajuan ${cancelTarget?.invoiceNumber} akan dibatalkan dan seluruh saldo tertahan (jika ada) akan dikembalikan otomatis.`}
         confirmLabel="Ya, Batalkan"
+      />
+
+      <ImageLightbox
+        open={Boolean(proofPreview)}
+        src={proofPreview?.url ?? null}
+        alt={proofPreview?.caption ?? "Bukti Pembayaran"}
+        caption={proofPreview?.caption}
+        onClose={() => setProofPreview(null)}
       />
     </div>
   );

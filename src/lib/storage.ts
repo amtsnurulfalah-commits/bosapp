@@ -1,3 +1,5 @@
+import { buildMediaProxyUrl, buildProtectedProofUrl } from "./media-access";
+
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB [C9][F36]
 
 const ALLOWED_IMAGE_MIME = new Map<string, string>([
@@ -123,16 +125,18 @@ export async function deleteFromStorage(objectPath: string): Promise<void> {
 }
 
 export function getPublicStorageUrl(objectPath: string | null | undefined): string | null {
-  if (!objectPath) return null;
-  const baseUrl = (
-    process.env.NEXT_PUBLIC_SUPABASE_URL ||
-    process.env.SUPABASE_URL ||
-    ""
-  ).replace(/\/+$/, "");
-  if (!baseUrl) return null;
-  const bucket = process.env.SUPABASE_STORAGE_BUCKET || "bosapp";
-  const cleanPath = objectPath.replace(/^\/+/, "");
-  return `${baseUrl}/storage/v1/object/public/${bucket}/${cleanPath}`;
+  return buildMediaProxyUrl(objectPath);
+}
+
+export function getProtectedProofUrl(objectPath: string | null | undefined): string | null {
+  return buildProtectedProofUrl(objectPath);
+}
+
+export function buildPlatformAssetPath(
+  kind: "logo" | "qris",
+  extension: string
+): string {
+  return `platform/${kind}-${Date.now()}.${extension}`;
 }
 
 export function buildSchoolLogoPath(
@@ -159,34 +163,9 @@ export function buildInvoicePdfPath(
   return `school/${schoolId}/invoices/${safeName}.pdf`;
 }
 
-export async function createSignedStorageUrl(
-  objectPath: string,
-  expiresInSeconds: number = 3600
-): Promise<string | null> {
-  try {
-    const { url, serviceKey, bucket } = getStorageConfig();
-    const cleanPath = objectPath.replace(/^\/+/, "");
-    const endpoint = `${url}/storage/v1/object/sign/${bucket}/${cleanPath}`;
-
-    const response = await fetch(endpoint, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${serviceKey}`,
-        apikey: serviceKey,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ expiresIn: expiresInSeconds }),
-    });
-
-    if (!response.ok) return null;
-    const json = (await response.json()) as { signedURL?: string };
-    return json.signedURL ? `${url}/storage/v1${json.signedURL}` : null;
-  } catch {
-    return null;
-  }
-}
-
-export async function downloadFromStorage(objectPath: string): Promise<Buffer | null> {
+export async function downloadFromStorageWithMeta(
+  objectPath: string
+): Promise<{ buffer: Buffer; contentType: string | null } | null> {
   try {
     const { url, serviceKey, bucket } = getStorageConfig();
     const cleanPath = objectPath.replace(/^\/+/, "");
@@ -198,10 +177,20 @@ export async function downloadFromStorage(objectPath: string): Promise<Buffer | 
         Authorization: `Bearer ${serviceKey}`,
         apikey: serviceKey,
       },
+      cache: "no-store",
     });
     if (!response.ok) return null;
-    return Buffer.from(await response.arrayBuffer());
+    const contentType = response.headers.get("content-type");
+    return {
+      buffer: Buffer.from(await response.arrayBuffer()),
+      contentType,
+    };
   } catch {
     return null;
   }
+}
+
+export async function downloadFromStorage(objectPath: string): Promise<Buffer | null> {
+  const result = await downloadFromStorageWithMeta(objectPath);
+  return result ? result.buffer : null;
 }

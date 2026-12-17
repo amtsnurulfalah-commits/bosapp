@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { Card, CardBody } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
+import { ImageLightbox } from "@/components/ui/ImageLightbox";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/toast-host";
 import { formatRupiah } from "@/lib/format/idr";
@@ -202,19 +203,13 @@ export function PembayaranAdminClient({ rows }: { rows: AdminPaymentRow[] }) {
         </div>
       </Modal>
 
-      <Modal open={Boolean(proofUrl)} onClose={() => setProofUrl(null)} maxWidthClass="max-w-xl">
-        <div className="p-4 space-y-3">
-          {proofUrl && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={proofUrl} alt="Bukti Pembayaran" className="w-full rounded-xl" />
-          )}
-          <div className="flex justify-end">
-            <Button variant="secondary" onClick={() => setProofUrl(null)}>
-              Tutup
-            </Button>
-          </div>
-        </div>
-      </Modal>
+      <ImageLightbox
+        open={Boolean(proofUrl)}
+        src={proofUrl}
+        alt="Bukti Pembayaran"
+        caption="Pratinjau Bukti Pembayaran"
+        onClose={() => setProofUrl(null)}
+      />
     </>
   );
 }
