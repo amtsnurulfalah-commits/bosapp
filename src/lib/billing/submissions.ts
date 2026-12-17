@@ -66,16 +66,17 @@ export async function createPackageSubmission(
         name: string;
         price_idr: string;
         is_trial: boolean;
+        archived_at: Date | null;
         renewal_discount_percent: string;
       }>(
         ["plans"],
-        `select id, name, price_idr, is_trial, renewal_discount_percent
+        `select id, name, price_idr, is_trial, archived_at, renewal_discount_percent
          from plans where id = $1 limit 1`,
         [input.planId]
       );
       const plan = planRows[0];
-      if (!plan || plan.is_trial) {
-        throw new Error("Paket berbayar tidak ditemukan.");
+      if (!plan || plan.is_trial || plan.archived_at !== null) {
+        throw new Error("Paket berbayar tidak ditemukan atau sudah diarsipkan.");
       }
 
       const { rows: schoolRows } = await tx.query<{

@@ -47,6 +47,44 @@ describe("Skema Zod tenant & batas LIMITS", () => {
     expect(schoolNoNsm.success).toBe(true);
   });
 
+  it("membatasi NSM hanya angka maksimal 12 digit", () => {
+    const base = {
+      institutionType: "madrasah" as const,
+      name: "MTs Nurul Falah",
+      shortName: "MTs NF",
+      npsn: "12345678",
+      headName: "Kepala",
+      treasurerName: "Bendahara",
+      address: "Jl. Pendidikan No. 1",
+      timezone: "Asia/Jakarta",
+    };
+
+    expect(
+      updateTenantProfileSchema.safeParse({ ...base, nsm: "121232010001" }).success
+    ).toBe(true);
+    expect(
+      updateTenantProfileSchema.safeParse({ ...base, nsm: "123456" }).success
+    ).toBe(true);
+
+    const tooLong = updateTenantProfileSchema.safeParse({
+      ...base,
+      nsm: "1234567890123",
+    });
+    expect(tooLong.success).toBe(false);
+    if (!tooLong.success) {
+      expect(zodToFieldErrors(tooLong.error).nsm).toMatch(/12 digit angka/i);
+    }
+
+    const nonDigit = updateTenantProfileSchema.safeParse({
+      ...base,
+      nsm: "1212-3201",
+    });
+    expect(nonDigit.success).toBe(false);
+    if (!nonDigit.success) {
+      expect(zodToFieldErrors(nonDigit.error).nsm).toMatch(/12 digit angka/i);
+    }
+  });
+
   it("menegakkan batas panjang teks dan kelengkapan profil saat update", () => {
     const tooLong = updateTenantProfileSchema.safeParse({
       institutionType: "school",

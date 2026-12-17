@@ -70,8 +70,13 @@ export interface PlanRecord {
   visibleOnLanding: boolean;
   isTrial: boolean;
   trialPrintLimit: number | null;
+  archivedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
+}
+
+export interface AdminPlanRecord extends PlanRecord {
+  isInUse: boolean;
 }
 
 export interface BankAccountRecord {
@@ -108,8 +113,13 @@ interface PlanRow {
   visible_on_landing: boolean;
   is_trial: boolean;
   trial_print_limit: number | null;
+  archived_at?: Date | null;
   created_at: Date;
   updated_at: Date;
+}
+
+interface AdminPlanRow extends PlanRow {
+  is_in_use: boolean;
 }
 
 function mapPlanRow(row: PlanRow): PlanRecord {
@@ -131,6 +141,7 @@ function mapPlanRow(row: PlanRow): PlanRecord {
     visibleOnLanding: row.visible_on_landing,
     isTrial: row.is_trial,
     trialPrintLimit: row.trial_print_limit,
+    archivedAt: row.archived_at ? new Date(row.archived_at) : null,
     createdAt: new Date(row.created_at),
     updatedAt: new Date(row.updated_at),
   };
@@ -341,13 +352,40 @@ export async function updatePlatformSettings(
 
 export async function listPlans(options?: {
   onlyLanding?: boolean;
+  includeArchived?: boolean;
 }): Promise<PlanRecord[]> {
-  const whereClause = options?.onlyLanding ? "where visible_on_landing = true" : "";
+  const conditions: string[] = [];
+  if (!options?.includeArchived) {
+    conditions.push("archived_at is null");
+  }
+  if (options?.onlyLanding) {
+    conditions.push("visible_on_landing = true");
+  }
+  const whereClause =
+    conditions.length > 0 ? `where ${conditions.join(" and ")}` : "";
   const { rows } = await platformQuery<PlanRow>(
     ["plans"],
     `select * from plans ${whereClause} order by display_order asc, created_at asc`
   );
   return rows.map(mapPlanRow);
+}
+
+export async function listPlansForAdmin(): Promise<AdminPlanRecord[]> {
+  const { rows } = await platformQuery<AdminPlanRow>(
+    ["plans", "subscriptions", "payment_submissions"],
+    `select
+       p.*,
+       (
+         exists (select 1 from subscriptions s where s.plan_id = p.id)
+         or exists (select 1 from payment_submissions ps where ps.plan_id = p.id)
+       ) as is_in_use
+     from plans p
+     order by p.display_order asc, p.created_at asc`
+  );
+  return rows.map((row) => ({
+    ...mapPlanRow(row),
+    isInUse: Boolean(row.is_in_use),
+  }));
 }
 
 export async function getPlanById(planId: string): Promise<PlanRecord | null> {

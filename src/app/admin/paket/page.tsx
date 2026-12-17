@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { requireSuperAdmin } from "@/lib/session";
-import { listPlans } from "@/lib/db/repositories/platform";
+import { listPlansForAdmin } from "@/lib/db/repositories/platform";
 import { PaketAdminClient } from "./PaketAdminClient";
 
 export const metadata: Metadata = {
@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default async function AdminPaketPage() {
   await requireSuperAdmin();
-  const plans = await listPlans({ onlyLanding: false });
+  const plans = await listPlansForAdmin();
 
   return (
     <div className="space-y-6 animate-slide-up">

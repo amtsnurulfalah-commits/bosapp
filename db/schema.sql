@@ -256,9 +256,11 @@ create table if not exists plans (
   visible_on_landing     boolean not null default true,
   is_trial               boolean not null default false,
   trial_print_limit      integer,
+  archived_at            timestamptz,
   created_at             timestamptz not null default now(),
   updated_at             timestamptz not null default now()
 );
+create index if not exists plans_archived_order_idx on plans(archived_at, display_order);
 
 create table if not exists subscriptions (
   id                     uuid primary key default gen_random_uuid(),
@@ -701,10 +703,10 @@ create policy invitations_all on invitations for all to authenticated
   using (bos_member_role(school_id) = 'school_admin')
   with check (bos_member_role(school_id) = 'school_admin');
 
--- plans: publik hanya yang tampil di landing; tenant (authenticated) bisa baca katalog [K49][E24].
+-- plans: publik hanya yang tampil di landing & aktif (tidak terarsip); tenant (authenticated) bisa baca katalog [K49][E24].
 drop policy if exists plans_public_select on plans;
 create policy plans_public_select on plans for select to anon, authenticated
-  using (visible_on_landing = true);
+  using (visible_on_landing = true and archived_at is null);
 drop policy if exists plans_auth_select on plans;
 create policy plans_auth_select on plans for select to authenticated
   using (true);

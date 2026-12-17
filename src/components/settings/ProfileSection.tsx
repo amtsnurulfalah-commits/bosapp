@@ -159,10 +159,12 @@ export function ProfileSection({
             {institutionType === "madrasah" && (
               <TextField
                 id="prof-nsm"
-                label="NSM (Wajib untuk Madrasah)"
+                label="NSM (Wajib untuk Madrasah, maks. 12 digit)"
                 required
+                inputMode="numeric"
+                maxLength={12}
                 value={nsm}
-                onChange={(e) => setNsm(e.target.value)}
+                onChange={(e) => setNsm(e.target.value.replace(/\D/g, "").slice(0, 12))}
                 error={fieldErrors.nsm}
               />
             )}

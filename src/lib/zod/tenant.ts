@@ -9,7 +9,7 @@ export const TENANT_LIMITS = {
   SHORT_NAME_MAX: 120,
   PERSON_NAME_MAX: 120,
   ADDRESS_MAX: 400,
-  NSM_MAX: 40,
+  NSM_MAX: 12,
   KOP_LINE_MAX: 200,
   KOP_FONT_MIN: 8,
   KOP_FONT_MAX: 36,
@@ -74,7 +74,10 @@ export const tenantProfileBaseSchema = z.object({
   nsm: z
     .string()
     .trim()
-    .max(TENANT_LIMITS.NSM_MAX, `NSM maksimal ${TENANT_LIMITS.NSM_MAX} karakter.`)
+    .regex(
+      /^\d{0,12}$/,
+      `NSM hanya boleh berisi maksimal ${TENANT_LIMITS.NSM_MAX} digit angka.`
+    )
     .optional()
     .default(""),
   headName: z
