@@ -281,3 +281,150 @@ export function IconShieldCheck({ className = "w-4 h-4" }: IconProps) {
     </svg>
   );
 }
+
+/* =====================================================================
+ * 10 Ikon Spesifik untuk Masing-Masing Jenis Dokumen SPJ BOS
+ * ===================================================================== */
+
+/** 1. Surat Pesanan (SPn) — Clipboard daftar pesanan */
+export function IconDocOrder({ className = "w-5 h-5" }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
+      <rect x="9" y="3" width="6" height="4" rx="1" />
+      <line x1="9" y1="12" x2="15" y2="12" />
+      <line x1="9" y1="16" x2="13" y2="16" />
+    </svg>
+  );
+}
+
+/** 2. Surat Penawaran (SP) — Tag harga penawaran */
+export function IconDocOffer({ className = "w-5 h-5" }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
+      <circle cx="7" cy="7" r="1.2" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+/** 3. Surat Permintaan Penurunan Harga (SPPH) — Grafik tren turun */
+export function IconDocPriceDrop({ className = "w-5 h-5" }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <polyline points="23 18 13.5 8.5 8.5 13.5 1 6" />
+      <polyline points="17 18 23 18 23 12" />
+    </svg>
+  );
+}
+
+/** 4. Berita Acara Klarifikasi & Negosiasi Harga (BAKNH) — Diskusi / negosiasi */
+export function IconDocNegotiation({ className = "w-5 h-5" }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+      <line x1="8" y1="9" x2="16" y2="9" />
+      <line x1="8" y1="13" x2="13" y2="13" />
+    </svg>
+  );
+}
+
+/** 5. Surat Penawaran Harga Revisi (SPHR) — Dokumen revisi / pena */
+export function IconDocRevision({ className = "w-5 h-5" }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+    </svg>
+  );
+}
+
+/** 6. Surat Persetujuan Pemesanan (SPP) — Centang persetujuan */
+export function IconDocApproval({ className = "w-5 h-5" }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+      <polyline points="14 2 14 8 20 8" />
+      <polyline points="9 15 11 17 15 13" />
+    </svg>
+  );
+}
+
+/** 7. Surat Tagihan (ST) — Nota / faktur tagihan */
+export function IconDocInvoice({ className = "w-5 h-5" }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 2v20l3-2 2.5 2 2.5-2 2.5 2 2.5-2 3 2V2l-3 2-2.5-2-2.5 2-2.5-2-2.5 2L4 2z" />
+      <line x1="8" y1="9" x2="16" y2="9" />
+      <line x1="8" y1="13" x2="16" y2="13" />
+      <line x1="8" y1="17" x2="12" y2="17" />
+    </svg>
+  );
+}
+
+/** 8. Berita Acara Serah Terima (BA) — Paket barang diserahterimakan */
+export function IconDocHandover({ className = "w-5 h-5" }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M16.5 9.4l-9-5.19" />
+      <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+      <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+      <line x1="12" y1="22.08" x2="12" y2="12" />
+    </svg>
+  );
+}
+
+/** 9. Kuitansi (KW) — Bukti pembayaran / uang */
+export function IconDocReceipt({ className = "w-5 h-5" }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="2" y="6" width="20" height="12" rx="2" />
+      <circle cx="12" cy="12" r="2.5" />
+      <line x1="6" y1="12" x2="6.01" y2="12" />
+      <line x1="18" y1="12" x2="18.01" y2="12" />
+    </svg>
+  );
+}
+
+/** 10. Surat Tanda Terima (STT) — Kotak terima barang */
+export function IconDocReceive({ className = "w-5 h-5" }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <polyline points="22 12 16 12 14 15 10 15 8 12 2 12" />
+      <path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
+    </svg>
+  );
+}
+
+export function DocumentTypeIcon({
+  type,
+  className = "w-5 h-5",
+}: {
+  type: string;
+  className?: string;
+}) {
+  switch (type) {
+    case "SuratPesanan":
+      return <IconDocOrder className={className} />;
+    case "SuratPenawaran":
+      return <IconDocOffer className={className} />;
+    case "SuratPermintaanPenurunanHarga":
+      return <IconDocPriceDrop className={className} />;
+    case "BeritaAcaraKlarifikasiNegosiasiHarga":
+      return <IconDocNegotiation className={className} />;
+    case "SuratPenawaranHargaRevisi":
+      return <IconDocRevision className={className} />;
+    case "SuratPersetujuanPemesanan":
+      return <IconDocApproval className={className} />;
+    case "SuratTagihan":
+      return <IconDocInvoice className={className} />;
+    case "BeritaAcaraSerahTerima":
+      return <IconDocHandover className={className} />;
+    case "Kuitansi":
+      return <IconDocReceipt className={className} />;
+    case "SuratTandaTerima":
+      return <IconDocReceive className={className} />;
+    default:
+      return <IconDocument className={className} />;
+  }
+}

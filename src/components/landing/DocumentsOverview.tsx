@@ -1,4 +1,5 @@
 import React from "react";
+import { DocumentTypeIcon } from "@/components/ui/Icons";
 import { DOCUMENT_TYPE_META, TYPE_ORDER } from "@/lib/documents/types";
 
 export function DocumentsOverview() {
@@ -24,9 +25,10 @@ export function DocumentsOverview() {
               >
                 <div className="flex items-center justify-between">
                   <span
-                    className={`px-2 py-0.5 rounded-lg text-[11px] font-bold text-white bg-gradient-to-r ${meta.accentGradient}`}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold text-white bg-indigo-600 bg-gradient-to-r ${meta.accentGradient} shadow-sm`}
                   >
-                    {meta.code}
+                    <DocumentTypeIcon type={docType} className="w-3.5 h-3.5 shrink-0" />
+                    <span>{meta.code}</span>
                   </span>
                   <span className="text-xs font-semibold text-neutral-400 tabular-nums">
                     #{String(idx + 1).padStart(2, "0")}

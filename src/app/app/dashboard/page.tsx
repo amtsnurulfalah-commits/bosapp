@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Card, CardBody } from "@/components/ui/Card";
-import { IconDocument } from "@/components/ui/Icons";
+import { DocumentTypeIcon } from "@/components/ui/Icons";
 import { requireTenantSession } from "@/lib/session";
 import { getDashboardSummary } from "@/lib/documents/queries";
 import { DOCUMENT_TYPE_META, TYPE_ORDER } from "@/lib/documents/types";
@@ -132,9 +132,9 @@ export default async function TenantDashboardPage() {
                 <Card interactive className="h-full p-5 flex flex-col justify-between gap-4">
                   <div className="flex items-start justify-between gap-3">
                     <div
-                      className={`w-10 h-10 rounded-xl bg-gradient-to-br ${meta.accentGradient} text-white flex items-center justify-center shrink-0 shadow-sm`}
+                      className={`w-10 h-10 rounded-xl bg-indigo-600 bg-gradient-to-br ${meta.accentGradient} text-white flex items-center justify-center shrink-0 shadow-sm`}
                     >
-                      <IconDocument className="w-5 h-5" />
+                      <DocumentTypeIcon type={docType} className="w-5 h-5" />
                     </div>
                     <span className="text-2xl font-extrabold text-neutral-900 tabular-nums">
                       {count}

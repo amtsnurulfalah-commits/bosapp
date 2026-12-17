@@ -5,12 +5,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { DOCUMENT_TYPE_META, TYPE_ORDER } from "@/lib/documents/types";
 import {
+  DocumentTypeIcon,
   IconBuilding,
   IconChevronDown,
   IconClose,
   IconCreditCard,
   IconDashboard,
-  IconDocument,
   IconPackage,
   IconSettings,
   IconShield,
@@ -227,8 +227,8 @@ export function Sidebar({
               : "text-neutral-600 hover:bg-neutral-100/80 hover:text-neutral-900 font-medium"
           }`}
         >
-          <span className="w-7 h-7 rounded-lg bg-gradient-primary text-white flex items-center justify-center shrink-0 shadow-sm">
-            <IconDashboard className="w-4 h-4" />
+          <span className="w-7 h-7 rounded-lg bg-indigo-600 bg-gradient-primary text-white flex items-center justify-center shrink-0 shadow-sm">
+            <IconDashboard className="w-4 h-4 shrink-0" />
           </span>
           <span className={`truncate ${collapsed ? "md:hidden" : ""}`}>Dashboard</span>
         </Link>
@@ -309,9 +309,9 @@ export function Sidebar({
                         >
                           <span className="flex items-center gap-2.5 min-w-0">
                             <span
-                              className={`relative w-6 h-6 rounded-lg bg-gradient-to-br ${meta.accentGradient} text-white flex items-center justify-center shrink-0 transition-transform group-hover:scale-105`}
+                              className={`relative w-6 h-6 rounded-lg bg-indigo-600 bg-gradient-to-br ${meta.accentGradient} text-white flex items-center justify-center shrink-0 transition-transform group-hover:scale-105`}
                             >
-                              <IconDocument className="w-3.5 h-3.5" />
+                              <DocumentTypeIcon type={docType} className="w-3.5 h-3.5 shrink-0" />
                             </span>
                             <span className={`truncate ${collapsed ? "md:hidden" : ""}`}>
                               {meta.shortLabel}
@@ -422,8 +422,8 @@ export function Sidebar({
               : "text-slate-300 hover:bg-slate-800/80 hover:text-white font-medium"
           }`}
         >
-          <span className="w-7 h-7 rounded-lg bg-gradient-to-br from-indigo-500 to-sky-500 text-white flex items-center justify-center shrink-0 shadow-sm">
-            <IconDashboard className="w-4 h-4" />
+          <span className="w-7 h-7 rounded-lg bg-indigo-600 bg-gradient-to-br from-indigo-500 to-sky-500 text-white flex items-center justify-center shrink-0 shadow-sm">
+            <IconDashboard className="w-4 h-4 shrink-0" />
           </span>
           <span className={`truncate ${collapsed ? "md:hidden" : ""}`}>Dashboard</span>
         </Link>
