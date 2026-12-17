@@ -15,6 +15,20 @@ export interface AdminTenantRow {
   status: string;
   topupBalanceIdr: number;
   uniqueBalanceIdr: number;
+  legalAcceptedAtIso: string | null;
+  legalAcceptedVersion: string | null;
+}
+
+function formatLegalDate(iso: string): string {
+  try {
+    return new Intl.DateTimeFormat("id-ID", {
+      dateStyle: "medium",
+      timeStyle: "short",
+      timeZone: "Asia/Jakarta",
+    }).format(new Date(iso));
+  } catch {
+    return iso;
+  }
 }
 
 export function TenantAdminClient({ rows }: { rows: AdminTenantRow[] }) {
@@ -59,6 +73,7 @@ export function TenantAdminClient({ rows }: { rows: AdminTenantRow[] }) {
                   <th className="px-4 py-3">Sekolah / Madrasah</th>
                   <th className="px-4 py-3">Status</th>
                   <th className="px-4 py-3">Saldo Topup / Unik</th>
+                  <th className="px-4 py-3">Persetujuan Legal</th>
                   <th className="px-4 py-3 text-right">Aksi</th>
                 </tr>
               </thead>
@@ -72,6 +87,22 @@ export function TenantAdminClient({ rows }: { rows: AdminTenantRow[] }) {
                     <td className="px-4 py-3 text-xs font-semibold uppercase">{r.status}</td>
                     <td className="px-4 py-3 text-xs tabular-nums">
                       {formatRupiah(r.topupBalanceIdr)} / {formatRupiah(r.uniqueBalanceIdr)}
+                    </td>
+                    <td className="px-4 py-3 text-xs">
+                      {r.legalAcceptedAtIso ? (
+                        <div className="space-y-0.5">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-success-light text-success-700">
+                            {r.legalAcceptedVersion ? `v${r.legalAcceptedVersion}` : "Disetujui"}
+                          </span>
+                          <p className="text-[11px] text-neutral-500 tabular-nums">
+                            {formatLegalDate(r.legalAcceptedAtIso)} WIB
+                          </p>
+                        </div>
+                      ) : (
+                        <span className="text-[11px] text-neutral-400">
+                          Belum tercatat
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-right">
                       <Button

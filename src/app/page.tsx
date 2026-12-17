@@ -6,7 +6,9 @@ import { About } from "@/components/landing/About";
 import { Features } from "@/components/landing/Features";
 import { Faq } from "@/components/landing/Faq";
 import { CtaSections } from "@/components/landing/CtaSections";
+import type { LandingViewerContext } from "@/components/landing/types";
 import { hasDatabaseUrl } from "@/lib/db/pool";
+import { platformQuery } from "@/lib/db/platform";
 import {
   getPlatformSettings,
   listPlans,
@@ -14,7 +16,6 @@ import {
 } from "@/lib/db/repositories/platform";
 import { getPublicStorageUrl } from "@/lib/storage";
 import { checkIsSuperAdmin, getServerSession } from "@/lib/session";
-import { resolvePostLoginMembership } from "@/lib/users/on-login";
 
 const FALLBACK_PLANS: PlanRecord[] = [
   {
@@ -34,8 +35,8 @@ const FALLBACK_PLANS: PlanRecord[] = [
     isTrial: true,
     trialPrintLimit: 3,
     archivedAt: null,
-    createdAt: new Date(),
-    updatedAt: new Date(),
+    createdAt: new Date(0),
+    updatedAt: new Date(0),
   },
   {
     id: "fallback-monthly",
@@ -54,8 +55,8 @@ const FALLBACK_PLANS: PlanRecord[] = [
     isTrial: false,
     trialPrintLimit: null,
     archivedAt: null,
-    createdAt: new Date(),
-    updatedAt: new Date(),
+    createdAt: new Date(0),
+    updatedAt: new Date(0),
   },
   {
     id: "fallback-yearly",
@@ -74,72 +75,185 @@ const FALLBACK_PLANS: PlanRecord[] = [
     isTrial: false,
     trialPrintLimit: null,
     archivedAt: null,
-    createdAt: new Date(),
-    updatedAt: new Date(),
+    createdAt: new Date(0),
+    updatedAt: new Date(0),
   },
 ];
+
+/**
+ * Resolusi peran & tujuan navigasi pengunjung Beranda secara READ-ONLY
+ * (tidak melakukan mutasi keanggotaan/undangan maupun revalidateTag saat GET render).
+ */
+async function resolveLandingViewerContext(): Promise<LandingViewerContext> {
+  const session = await getServerSession();
+  if (!session) {
+    return {
+      role: "guest",
+      isAuthenticated: false,
+      dashboardHref: "/app/dashboard",
+      dashboardLabel: "Buka Aplikasi",
+    };
+  }
+
+  const isAdmin = await checkIsSuperAdmin(session.user.id, session.user.email);
+  if (isAdmin) {
+    return {
+      role: "super_admin",
+      isAuthenticated: true,
+      dashboardHref: "/admin",
+      dashboardLabel: "Panel Super Admin",
+    };
+  }
+
+  if (!hasDatabaseUrl()) {
+    return {
+      role: "unassigned",
+      isAuthenticated: true,
+      dashboardHref: "/daftar",
+      dashboardLabel: "Lanjutkan Pendaftaran",
+    };
+  }
+
+  try {
+    const { rows } = await platformQuery<{
+      role: "school_admin" | "school_staff" | null;
+      status: "active" | "disabled" | null;
+      has_pending_invitation: boolean;
+    }>(
+      ["memberships", "invitations"],
+      `select
+         m.role,
+         m.status,
+         exists(
+           select 1 from invitations i
+           where lower(i.email) = lower($2) and i.status = 'pending'
+         ) as has_pending_invitation
+       from (select 1) as _dummy
+       left join memberships m on m.user_id = $1
+       limit 1`,
+      [session.user.id, session.user.email]
+    );
+
+    const row = rows[0];
+    if (row?.status === "disabled") {
+      return {
+        role: "disabled",
+        isAuthenticated: true,
+        dashboardHref: "/masuk?reason=disabled",
+        dashboardLabel: "Akun Dinonaktifkan",
+      };
+    }
+
+    if (row?.role === "school_admin") {
+      return {
+        role: "school_admin",
+        isAuthenticated: true,
+        dashboardHref: "/app/dashboard",
+        dashboardLabel: "Buka Aplikasi",
+      };
+    }
+
+    if (row?.role === "school_staff") {
+      return {
+        role: "school_staff",
+        isAuthenticated: true,
+        dashboardHref: "/app/dashboard",
+        dashboardLabel: "Buka Aplikasi",
+      };
+    }
+
+    if (row?.has_pending_invitation) {
+      return {
+        role: "invited",
+        isAuthenticated: true,
+        dashboardHref: "/app/dashboard",
+        dashboardLabel: "Terima Undangan",
+      };
+    }
+  } catch {
+    // Jika query gagal sementara, fallback aman ke alur aplikasi
+    return {
+      role: "unassigned",
+      isAuthenticated: true,
+      dashboardHref: "/app/dashboard",
+      dashboardLabel: "Buka Aplikasi",
+    };
+  }
+
+  return {
+    role: "unassigned",
+    isAuthenticated: true,
+    dashboardHref: "/daftar",
+    dashboardLabel: "Lanjutkan Pendaftaran",
+  };
+}
 
 export default async function HomePage() {
   let plans: PlanRecord[] = FALLBACK_PLANS;
   let platformName = "BOSAPP";
   let logoUrl: string | null = null;
 
-  if (hasDatabaseUrl()) {
-    try {
-      const [dbPlans, settings] = await Promise.all([
-        listPlans({ onlyLanding: true }),
-        getPlatformSettings(),
-      ]);
-      if (dbPlans.length > 0) plans = dbPlans;
-      if (settings) {
-        platformName = settings.platformName || "BOSAPP";
-        logoUrl = getPublicStorageUrl(settings.logoPath);
+  const [viewer] = await Promise.all([
+    resolveLandingViewerContext(),
+    (async () => {
+      if (!hasDatabaseUrl()) return;
+      try {
+        const [dbPlans, settings] = await Promise.all([
+          listPlans({ onlyLanding: true }),
+          getPlatformSettings(),
+        ]);
+        if (dbPlans.length > 0) plans = dbPlans;
+        if (settings) {
+          platformName = settings.platformName || "BOSAPP";
+          logoUrl = getPublicStorageUrl(settings.logoPath);
+        }
+      } catch {
+        // Gunakan fallback saat database belum diinisialisasi
       }
-    } catch {
-      // Gunakan fallback saat database belum diinisialisasi
-    }
-  }
+    })(),
+  ]);
 
-  const session = await getServerSession();
-  let isAuthenticated = false;
-  let dashboardHref = "/app/dashboard";
-  let hasTenantOrUsedTrial = false;
+  const trialPlan = plans.find((p) => p.isTrial);
+  const trialDays =
+    trialPlan && trialPlan.durationUnit === "day" && trialPlan.durationValue > 0
+      ? trialPlan.durationValue
+      : 7;
+  const trialPrintLimit = trialPlan?.trialPrintLimit ?? 3;
 
-  if (session) {
-    isAuthenticated = true;
-    const isAdmin = await checkIsSuperAdmin(session.user.id, session.user.email);
-    if (isAdmin) {
-      dashboardHref = "/admin";
-      hasTenantOrUsedTrial = true;
-    } else if (hasDatabaseUrl()) {
-      const res = await resolvePostLoginMembership(
-        session.user.id,
-        session.user.email
-      ).catch(() => null);
-      if (res?.kind === "member") {
-        hasTenantOrUsedTrial = true;
-      }
-    }
-  }
+  const hasTenantOrUsedTrial =
+    viewer.role === "super_admin" ||
+    viewer.role === "school_admin" ||
+    viewer.role === "school_staff" ||
+    viewer.role === "disabled";
 
   return (
     <main className="min-h-screen flex flex-col">
       <Hero
         platformName={platformName}
         logoUrl={logoUrl}
-        isAuthenticated={isAuthenticated}
-        dashboardHref={dashboardHref}
+        isAuthenticated={viewer.isAuthenticated}
+        dashboardHref={viewer.dashboardHref}
+        dashboardLabel={viewer.dashboardLabel}
+        viewerRole={viewer.role}
+        trialDays={trialDays}
       />
       <DocumentsOverview />
       <ChainFlow />
-      <Pricing plans={plans} hasTenantOrUsedTrial={hasTenantOrUsedTrial} />
+      <Pricing
+        plans={plans}
+        hasTenantOrUsedTrial={hasTenantOrUsedTrial}
+        viewerRole={viewer.role}
+        trialDays={trialDays}
+      />
       <About />
       <Features />
-      <Faq />
+      <Faq trialDays={trialDays} trialPrintLimit={trialPrintLimit} />
       <CtaSections
         platformName={platformName}
-        isAuthenticated={isAuthenticated}
-        dashboardHref={dashboardHref}
+        isAuthenticated={viewer.isAuthenticated}
+        dashboardHref={viewer.dashboardHref}
+        dashboardLabel={viewer.dashboardLabel}
+        viewerRole={viewer.role}
       />
     </main>
   );

@@ -6,6 +6,7 @@ import { getPublicStorageUrl } from "@/lib/storage";
 import { ProfileSection } from "@/components/settings/ProfileSection";
 import { KopSection } from "@/components/settings/KopSection";
 import { NumberingSection } from "@/components/settings/NumberingSection";
+import { LegalConsentSection } from "@/components/settings/LegalConsentSection";
 
 export const metadata: Metadata = {
   title: "Pengaturan",
@@ -45,6 +46,12 @@ export default async function PengaturanPage() {
       <NumberingSection
         initialTemplates={bundle.templates}
         schoolCode={bundle.school.schoolCode}
+        timezone={bundle.school.timezone}
+      />
+
+      <LegalConsentSection
+        legalAcceptedAt={bundle.school.legalAcceptedAt}
+        legalAcceptedVersion={bundle.school.legalAcceptedVersion}
         timezone={bundle.school.timezone}
       />
     </div>

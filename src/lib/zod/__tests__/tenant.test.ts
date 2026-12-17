@@ -15,6 +15,7 @@ describe("Skema Zod tenant & batas LIMITS", () => {
       shortName: "SDN 1",
       npsn: "12345",
       timezone: "Asia/Jakarta",
+      legalAccepted: true,
     });
     expect(res.success).toBe(false);
     if (!res.success) {
@@ -30,6 +31,7 @@ describe("Skema Zod tenant & batas LIMITS", () => {
       npsn: "12345678",
       nsm: "",
       timezone: "Asia/Jakarta",
+      legalAccepted: true,
     });
     expect(madrasahMissingNsm.success).toBe(false);
     if (!madrasahMissingNsm.success) {
@@ -43,8 +45,27 @@ describe("Skema Zod tenant & batas LIMITS", () => {
       npsn: "12345678",
       nsm: "",
       timezone: "Asia/Jakarta",
+      legalAccepted: true,
     });
     expect(schoolNoNsm.success).toBe(true);
+  });
+
+  it("mewajibkan persetujuan dokumen legal saat pendaftaran sekolah", () => {
+    const missingConsent = registerTenantSchema.safeParse({
+      institutionType: "school",
+      name: "SDN 1",
+      shortName: "SDN 1",
+      npsn: "12345678",
+      nsm: "",
+      timezone: "Asia/Jakarta",
+      legalAccepted: false,
+    });
+    expect(missingConsent.success).toBe(false);
+    if (!missingConsent.success) {
+      expect(zodToFieldErrors(missingConsent.error).legalAccepted).toMatch(
+        /Syarat & Ketentuan/i
+      );
+    }
   });
 
   it("membatasi NSM hanya angka maksimal 12 digit", () => {

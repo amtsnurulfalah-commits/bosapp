@@ -5,6 +5,12 @@ import {
 } from "@/lib/db/repositories/platform";
 import { getPublicStorageUrl } from "@/lib/storage";
 
+/**
+ * Versi aktif dokumen legal (Syarat & Ketentuan, Kebijakan Privasi, Keamanan Data)
+ * yang dicatat pada jejak audit persetujuan sekolah (UU PDP).
+ */
+export const CURRENT_LEGAL_VERSION = "2026-12";
+
 export interface LegalPlatformContext {
   platformName: string;
   logoUrl: string | null;

@@ -1,6 +1,13 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useRef, useState } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { Toast, type ToastItem, type ToastKind } from "./Toast";
 
 interface ToastContextValue {
@@ -14,6 +21,14 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([]);
   const timers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
 
+  useEffect(() => {
+    const activeTimers = timers.current;
+    return () => {
+      activeTimers.forEach((timer) => clearTimeout(timer));
+      activeTimers.clear();
+    };
+  }, []);
+
   const dismissToast = useCallback((id: string) => {
     const t = timers.current.get(id);
     if (t) {
@@ -26,7 +41,19 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const showToast = useCallback(
     (message: string, kind: ToastKind = "info") => {
       const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-      setItems((prev) => [...prev.slice(-4), { id, message, kind }]);
+      setItems((prev) => {
+        if (prev.length >= 5) {
+          const evicted = prev.slice(0, prev.length - 4);
+          for (const oldItem of evicted) {
+            const oldTimer = timers.current.get(oldItem.id);
+            if (oldTimer) {
+              clearTimeout(oldTimer);
+              timers.current.delete(oldItem.id);
+            }
+          }
+        }
+        return [...prev.slice(-4), { id, message, kind }];
+      });
       const timer = setTimeout(() => {
         dismissToast(id);
       }, 5000);

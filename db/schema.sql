@@ -124,6 +124,8 @@ create table if not exists schools (
   active_subscription_id uuid,                -- fk ditambahkan setelah subscriptions dibuat
   trial_print_count   integer not null default 0,
   profile_completed   boolean not null default false,
+  legal_accepted_at   timestamptz,
+  legal_accepted_version text,
   created_by          text references "user"(id),
   created_at          timestamptz not null default now(),
   updated_at          timestamptz not null default now()

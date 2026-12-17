@@ -6,7 +6,7 @@ import { IconBuilding } from "@/components/ui/Icons";
 import { checkIsSuperAdmin, getServerSession } from "@/lib/session";
 import { hasDatabaseUrl } from "@/lib/db/pool";
 import { withPlatformTx } from "@/lib/db/platform";
-import { GoogleSignInButton } from "@/app/masuk/GoogleSignInButton";
+import { GoogleRegisterGate } from "./GoogleRegisterGate";
 import { RegisterTenantForm } from "./RegisterTenantForm";
 
 export const metadata: Metadata = {
@@ -64,14 +64,7 @@ export default async function DaftarPage() {
           </div>
 
           {!session ? (
-            <div className="space-y-4">
-              <p className="text-sm text-neutral-600 leading-relaxed">
-                Masuk terlebih dahulu menggunakan akun Google yang akan menjadi{" "}
-                <strong>Admin Sekolah</strong>. Satu email Google hanya dapat
-                terikat pada satu satuan pendidikan.
-              </p>
-              <GoogleSignInButton callbackURL="/daftar" />
-            </div>
+            <GoogleRegisterGate />
           ) : (
             <RegisterTenantForm userEmail={session.user.email} />
           )}

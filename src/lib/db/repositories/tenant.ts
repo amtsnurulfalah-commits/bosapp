@@ -30,6 +30,8 @@ export interface TenantSchoolRecord {
   activeSubscriptionId: string | null;
   trialPrintCount: number;
   profileCompleted: boolean;
+  legalAcceptedAt: Date | null;
+  legalAcceptedVersion: string | null;
 }
 
 export interface TenantMemberRecord {
@@ -92,6 +94,8 @@ export async function getTenantSchool(
       active_subscription_id: string | null;
       trial_print_count: number;
       profile_completed: boolean;
+      legal_accepted_at?: Date | null;
+      legal_accepted_version?: string | null;
     }>(`select * from schools where id = $1 limit 1`, [schoolId]);
 
     const r = rows[0];
@@ -120,6 +124,8 @@ export async function getTenantSchool(
       activeSubscriptionId: r.active_subscription_id,
       trialPrintCount: r.trial_print_count,
       profileCompleted: r.profile_completed,
+      legalAcceptedAt: r.legal_accepted_at ? new Date(r.legal_accepted_at) : null,
+      legalAcceptedVersion: r.legal_accepted_version ?? null,
     };
   });
 }

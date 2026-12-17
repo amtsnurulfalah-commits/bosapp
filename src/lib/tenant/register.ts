@@ -1,5 +1,6 @@
 import { assertNotPlatformEmailForTenant } from "@/lib/auth";
 import { withPlatformTx } from "@/lib/db/platform";
+import { CURRENT_LEGAL_VERSION } from "@/lib/legal-platform";
 import { addPlanDuration } from "@/lib/plans";
 import { registerTenantSchema, zodToFieldErrors, type RegisterTenantInput } from "@/lib/zod/tenant";
 import { errResult, okResult, type ActionResult } from "@/lib/action-result";
@@ -220,35 +221,77 @@ export async function registerTenant(
         durationValue: trialPlan.duration_value,
       });
 
-      // 4. Buat sekolah/madrasah
-      const { rows: createdSchools } = await tx.query<{ id: string }>(
-        ["schools"],
-        `insert into schools (
-           institution_type, name, short_name, school_code, npsn, nsm,
-           head_name, treasurer_name, address, timezone,
-           status, trial_used, trial_started_at, trial_ends_at,
-           profile_completed, created_by
-         )
-         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'trial',true,$11,$12,$13,$14)
-         returning id`,
-        [
-          input.institutionType,
-          input.name,
-          input.shortName,
-          schoolCode,
-          input.npsn,
-          nsmValue,
-          input.headName,
-          input.treasurerName,
-          input.address,
-          input.timezone || "Asia/Jakarta",
-          now.toISOString(),
-          trialEndsAt.toISOString(),
-          profileCompleted,
-          userId,
-        ]
-      );
-      const schoolId = createdSchools[0].id;
+      // 4. Buat sekolah/madrasah (dengan fallback aman bila migrasi kolom legal belum dijalankan)
+      let schoolId: string;
+      await tx.query(["schools"], `savepoint sp_school_legal_consent`);
+      try {
+        const { rows: createdSchools } = await tx.query<{ id: string }>(
+          ["schools"],
+          `insert into schools (
+             institution_type, name, short_name, school_code, npsn, nsm,
+             head_name, treasurer_name, address, timezone,
+             status, trial_used, trial_started_at, trial_ends_at,
+             profile_completed, legal_accepted_at, legal_accepted_version, created_by
+           )
+           values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'trial',true,$11,$12,$13,$14,$15,$16)
+           returning id`,
+          [
+            input.institutionType,
+            input.name,
+            input.shortName,
+            schoolCode,
+            input.npsn,
+            nsmValue,
+            input.headName,
+            input.treasurerName,
+            input.address,
+            input.timezone || "Asia/Jakarta",
+            now.toISOString(),
+            trialEndsAt.toISOString(),
+            profileCompleted,
+            now.toISOString(),
+            CURRENT_LEGAL_VERSION,
+            userId,
+          ]
+        );
+        await tx.query(["schools"], `release savepoint sp_school_legal_consent`);
+        schoolId = createdSchools[0].id;
+      } catch (insertErr: unknown) {
+        const pgErr = insertErr as { code?: string };
+        if (pgErr?.code !== "42703") {
+          throw insertErr;
+        }
+        await tx.query(["schools"], `rollback to savepoint sp_school_legal_consent`);
+        await tx.query(["schools"], `release savepoint sp_school_legal_consent`);
+        const { rows: createdSchools } = await tx.query<{ id: string }>(
+          ["schools"],
+          `insert into schools (
+             institution_type, name, short_name, school_code, npsn, nsm,
+             head_name, treasurer_name, address, timezone,
+             status, trial_used, trial_started_at, trial_ends_at,
+             profile_completed, created_by
+           )
+           values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'trial',true,$11,$12,$13,$14)
+           returning id`,
+          [
+            input.institutionType,
+            input.name,
+            input.shortName,
+            schoolCode,
+            input.npsn,
+            nsmValue,
+            input.headName,
+            input.treasurerName,
+            input.address,
+            input.timezone || "Asia/Jakarta",
+            now.toISOString(),
+            trialEndsAt.toISOString(),
+            profileCompleted,
+            userId,
+          ]
+        );
+        schoolId = createdSchools[0].id;
+      }
 
       // 5. Pendaftar otomatis menjadi school_admin
       await tx.query(

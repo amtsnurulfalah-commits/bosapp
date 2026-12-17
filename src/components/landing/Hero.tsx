@@ -1,11 +1,15 @@
-import React from "react";
 import Link from "next/link";
+import { HeroHeader } from "./HeroHeader";
+import type { LandingViewerRole } from "./types";
 
 export interface HeroProps {
   platformName: string;
   logoUrl: string | null;
   isAuthenticated: boolean;
   dashboardHref: string;
+  dashboardLabel?: string;
+  viewerRole?: LandingViewerRole;
+  trialDays?: number;
 }
 
 export function Hero({
@@ -13,80 +17,42 @@ export function Hero({
   logoUrl,
   isAuthenticated,
   dashboardHref,
+  dashboardLabel = "Buka Aplikasi",
+  viewerRole = isAuthenticated ? "school_admin" : "guest",
+  trialDays = 7,
 }: HeroProps) {
+  const heroPrimaryLabel = (() => {
+    if (!isAuthenticated) return `Coba Gratis ${trialDays} Hari`;
+    switch (viewerRole) {
+      case "super_admin":
+        return "Masuk ke Panel Super Admin";
+      case "unassigned":
+        return "Lanjutkan Pendaftaran Sekolah";
+      case "invited":
+        return "Terima Undangan & Masuk";
+      case "disabled":
+        return "Lihat Status Akun";
+      default:
+        return "Masuk ke Dashboard";
+    }
+  })();
+
   return (
     <>
-      <header className="sticky top-0 z-30 w-full border-b border-neutral-200/80 bg-white/85 backdrop-blur-md">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-2.5">
-            {logoUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={logoUrl}
-                alt={platformName}
-                className="w-9 h-9 rounded-xl object-contain border border-neutral-200 bg-white p-1"
-              />
-            ) : (
-              <div className="w-9 h-9 rounded-xl bg-gradient-primary text-white font-bold text-sm flex items-center justify-center shadow-sm">
-                BA
-              </div>
-            )}
-            <span className="text-lg font-bold tracking-tight text-neutral-900">
-              {platformName}
-            </span>
-          </Link>
+      <HeroHeader
+        platformName={platformName}
+        logoUrl={logoUrl}
+        isAuthenticated={isAuthenticated}
+        dashboardHref={dashboardHref}
+        dashboardLabel={dashboardLabel}
+        viewerRole={viewerRole}
+      />
 
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-neutral-600">
-            <a href="#dokumen" className="hover:text-primary transition-colors">
-              10 Dokumen
-            </a>
-            <a href="#alur" className="hover:text-primary transition-colors">
-              Alur Rantai
-            </a>
-            <a href="#harga" className="hover:text-primary transition-colors">
-              Harga
-            </a>
-            <a href="#fitur" className="hover:text-primary transition-colors">
-              Fitur
-            </a>
-            <a href="#faq" className="hover:text-primary transition-colors">
-              FAQ
-            </a>
-          </nav>
-
-          <div className="flex items-center gap-2">
-            {isAuthenticated ? (
-              <Link
-                href={dashboardHref}
-                className="btn-primary-grad px-4 py-2 text-sm font-semibold text-white rounded-xl"
-              >
-                Buka Aplikasi
-              </Link>
-            ) : (
-              <>
-                <Link
-                  href="/masuk"
-                  className="px-4 py-2 text-sm font-medium text-neutral-700 hover:text-neutral-900 rounded-xl hover:bg-neutral-100 transition-colors"
-                >
-                  Masuk
-                </Link>
-                <Link
-                  href="/daftar"
-                  className="btn-primary-grad px-4 py-2 text-sm font-semibold text-white rounded-xl"
-                >
-                  Daftar
-                </Link>
-              </>
-            )}
-          </div>
-        </div>
-      </header>
-
-      <section className="relative overflow-hidden py-16 sm:py-24 px-4">
-        <div className="max-w-5xl mx-auto text-center space-y-7 animate-slide-up">
+      <section className="relative overflow-hidden py-14 sm:py-24 px-4">
+        <div className="max-w-5xl mx-auto text-center space-y-6 sm:space-y-7 animate-slide-up">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary-light text-primary-700 text-xs font-semibold">
-            <span className="w-2 h-2 rounded-full bg-primary" />
-            SaaS Administrasi SPJ Dana BOS untuk Sekolah &amp; Madrasah
+            <span className="w-2 h-2 rounded-full bg-primary shrink-0" />
+            <span>SaaS Administrasi SPJ Dana BOS untuk Sekolah &amp; Madrasah</span>
           </div>
 
           <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-neutral-900 leading-tight">
@@ -105,13 +71,13 @@ export function Hero({
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
             <Link
               href={isAuthenticated ? dashboardHref : "/daftar"}
-              className="btn-primary-grad w-full sm:w-auto px-7 py-3.5 text-sm font-semibold text-white rounded-xl"
+              className="btn-primary-grad w-full sm:w-auto inline-flex items-center justify-center min-h-[48px] px-7 py-3.5 text-sm font-semibold text-white rounded-xl"
             >
-              {isAuthenticated ? "Masuk ke Dashboard" : "Coba Gratis 7 Hari"}
+              {heroPrimaryLabel}
             </Link>
             <a
               href="#harga"
-              className="w-full sm:w-auto px-7 py-3.5 text-sm font-semibold text-neutral-700 bg-white border border-neutral-200 hover:bg-neutral-50 rounded-xl shadow-sm transition-colors"
+              className="w-full sm:w-auto inline-flex items-center justify-center min-h-[48px] px-7 py-3.5 text-sm font-semibold text-neutral-700 bg-white border border-neutral-200 hover:bg-neutral-50 hover:border-neutral-300 rounded-xl shadow-sm transition-colors"
             >
               Lihat Paket &amp; Harga
             </a>

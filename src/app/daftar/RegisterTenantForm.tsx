@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { TextField, TextareaField, FieldError } from "@/components/ui/Field";
@@ -8,6 +8,25 @@ import { useToast } from "@/components/ui/toast-host";
 import { deriveSchoolCode } from "@/lib/tenant/helpers";
 import { COMMON_TIMEZONES, registerTenantSchema, zodToFieldErrors } from "@/lib/zod/tenant";
 import { registerTenantAction } from "./actions";
+import {
+  clearDaftarSessionStorage,
+  DAFTAR_DRAFT_STORAGE_KEY,
+  LegalConsentCheckbox,
+  readStoredLegalConsent,
+  writeStoredLegalConsent,
+} from "./LegalConsentCheckbox";
+
+interface DaftarDraft {
+  institutionType?: "school" | "madrasah";
+  name?: string;
+  shortName?: string;
+  npsn?: string;
+  nsm?: string;
+  headName?: string;
+  treasurerName?: string;
+  address?: string;
+  timezone?: string;
+}
 
 export function RegisterTenantForm({ userEmail }: { userEmail: string }) {
   const router = useRouter();
@@ -22,11 +41,86 @@ export function RegisterTenantForm({ userEmail }: { userEmail: string }) {
   const [treasurerName, setTreasurerName] = useState("");
   const [address, setAddress] = useState("");
   const [timezone, setTimezone] = useState("Asia/Jakarta");
+  const [legalAccepted, setLegalAccepted] = useState(false);
 
+  const [draftLoaded, setDraftLoaded] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
+  const legalCheckboxRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (readStoredLegalConsent()) {
+      setLegalAccepted(true);
+    }
+    try {
+      const raw = window.sessionStorage.getItem(DAFTAR_DRAFT_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as DaftarDraft;
+        if (parsed.institutionType === "school" || parsed.institutionType === "madrasah") {
+          setInstitutionType(parsed.institutionType);
+        }
+        if (typeof parsed.name === "string") setName(parsed.name);
+        if (typeof parsed.shortName === "string") setShortName(parsed.shortName);
+        if (typeof parsed.npsn === "string") setNpsn(parsed.npsn.replace(/\D/g, "").slice(0, 8));
+        if (typeof parsed.nsm === "string") setNsm(parsed.nsm);
+        if (typeof parsed.headName === "string") setHeadName(parsed.headName);
+        if (typeof parsed.treasurerName === "string") setTreasurerName(parsed.treasurerName);
+        if (typeof parsed.address === "string") setAddress(parsed.address);
+        if (typeof parsed.timezone === "string" && parsed.timezone.trim()) {
+          setTimezone(parsed.timezone);
+        }
+      }
+    } catch {
+      // Abaikan bila draft rusak atau storage tidak tersedia
+    } finally {
+      setDraftLoaded(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!draftLoaded) return;
+    try {
+      const draft: DaftarDraft = {
+        institutionType,
+        name,
+        shortName,
+        npsn,
+        nsm,
+        headName,
+        treasurerName,
+        address,
+        timezone,
+      };
+      window.sessionStorage.setItem(DAFTAR_DRAFT_STORAGE_KEY, JSON.stringify(draft));
+    } catch {
+      // Abaikan bila storage tidak tersedia
+    }
+  }, [
+    draftLoaded,
+    institutionType,
+    name,
+    shortName,
+    npsn,
+    nsm,
+    headName,
+    treasurerName,
+    address,
+    timezone,
+  ]);
 
   const codePreview = useMemo(() => deriveSchoolCode(shortName), [shortName]);
+
+  const handleLegalToggle = (next: boolean) => {
+    setLegalAccepted(next);
+    writeStoredLegalConsent(next);
+    if (next && fieldErrors.legalAccepted) {
+      setFieldErrors((prev) => {
+        const copy = { ...prev };
+        delete copy.legalAccepted;
+        return copy;
+      });
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -40,12 +134,22 @@ export function RegisterTenantForm({ userEmail }: { userEmail: string }) {
       treasurerName,
       address,
       timezone,
+      legalAccepted,
     };
 
     const clientCheck = registerTenantSchema.safeParse(payload);
     if (!clientCheck.success) {
-      setFieldErrors(zodToFieldErrors(clientCheck.error));
-      showToast("Mohon lengkapi isian yang ditandai merah.", "error");
+      const errors = zodToFieldErrors(clientCheck.error);
+      setFieldErrors(errors);
+      if (errors.legalAccepted && Object.keys(errors).length === 1) {
+        showToast(errors.legalAccepted, "error");
+        legalCheckboxRef.current?.focus();
+      } else {
+        showToast("Mohon lengkapi isian yang ditandai merah.", "error");
+        if (errors.legalAccepted) {
+          legalCheckboxRef.current?.focus();
+        }
+      }
       return;
     }
 
@@ -61,6 +165,7 @@ export function RegisterTenantForm({ userEmail }: { userEmail: string }) {
         return;
       }
 
+      clearDaftarSessionStorage();
       showToast(
         "Pendaftaran berhasil! Masa coba gratis 7 hari telah aktif.",
         "success"
@@ -211,6 +316,15 @@ export function RegisterTenantForm({ userEmail }: { userEmail: string }) {
         </p>
         <FieldError id="timezone-error" message={fieldErrors.timezone} />
       </div>
+
+      <LegalConsentCheckbox
+        id="daftar-form-legal-consent"
+        checked={legalAccepted}
+        onChange={handleLegalToggle}
+        error={fieldErrors.legalAccepted}
+        inputRef={legalCheckboxRef}
+        disabled={submitting}
+      />
 
       <div className="pt-2 flex items-center justify-end gap-3">
         <Button type="submit" loading={submitting} loadingLabel="Mendaftarkan...">

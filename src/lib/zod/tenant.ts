@@ -111,15 +111,24 @@ export const tenantProfileBaseSchema = z.object({
     .default("Asia/Jakarta"),
 });
 
-export const registerTenantSchema = tenantProfileBaseSchema.superRefine((data, ctx) => {
-  if (data.institutionType === "madrasah" && data.nsm.trim().length === 0) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      path: ["nsm"],
-      message: "NSM wajib diisi untuk Madrasah.",
-    });
-  }
-});
+export const registerTenantSchema = tenantProfileBaseSchema
+  .extend({
+    legalAccepted: z.literal(true, {
+      errorMap: () => ({
+        message:
+          "Anda wajib menyetujui Syarat & Ketentuan, Kebijakan Privasi, dan Keamanan Data BOSAPP terlebih dahulu.",
+      }),
+    }),
+  })
+  .superRefine((data, ctx) => {
+    if (data.institutionType === "madrasah" && data.nsm.trim().length === 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["nsm"],
+        message: "NSM wajib diisi untuk Madrasah.",
+      });
+    }
+  });
 
 export const updateTenantProfileSchema = tenantProfileBaseSchema.superRefine((data, ctx) => {
   if (data.institutionType === "madrasah" && data.nsm.trim().length === 0) {

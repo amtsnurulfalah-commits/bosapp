@@ -1,8 +1,6 @@
-import React from "react";
-
 export function About() {
   return (
-    <section id="tentang" className="py-16 px-4">
+    <section id="tentang" className="scroll-mt-20 py-14 sm:py-16 px-4">
       <div className="max-w-4xl mx-auto text-center space-y-4">
         <h2 className="text-2xl sm:text-3xl font-bold text-neutral-900">
           Dirancang Khusus untuk Bendahara Sekolah &amp; Madrasah

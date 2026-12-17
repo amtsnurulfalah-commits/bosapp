@@ -45,7 +45,7 @@ export function Toast({ item, onClose }: ToastProps) {
       role={style.role}
       className="relative overflow-hidden bg-white border border-neutral-200/90 rounded-2xl shadow-lg w-full max-w-sm animate-slide-up pointer-events-auto"
     >
-      <div className="p-3.5 pr-10 flex items-start gap-3">
+      <div className="p-3.5 pr-12 sm:pr-10 flex items-start gap-3">
         <span
           className={`w-8 h-8 rounded-xl shrink-0 flex items-center justify-center ${style.iconWrap}`}
         >
@@ -53,12 +53,12 @@ export function Toast({ item, onClose }: ToastProps) {
           {item.kind === "error" && <IconAlertTriangle className="w-4 h-4" />}
           {item.kind === "info" && <IconInfo className="w-4 h-4" />}
         </span>
-        <p className="text-sm text-neutral-800 leading-snug pt-1">{item.message}</p>
+        <p className="text-sm text-neutral-800 leading-snug pt-1 break-words">{item.message}</p>
         <button
           type="button"
           onClick={() => onClose(item.id)}
           aria-label="Tutup notifikasi"
-          className="absolute top-2.5 right-2.5 p-1 rounded-lg text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 transition-colors"
+          className="absolute top-1.5 right-1.5 sm:top-2.5 sm:right-2.5 inline-flex items-center justify-center p-1 rounded-lg text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 transition-colors"
         >
           <IconClose className="w-4 h-4" />
         </button>

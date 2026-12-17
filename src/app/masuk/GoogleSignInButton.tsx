@@ -6,11 +6,20 @@ import { IconGoogle } from "@/components/ui/Icons";
 import { authClient } from "@/lib/auth-client";
 import { useToast } from "@/components/ui/toast-host";
 
-export function GoogleSignInButton({ callbackURL }: { callbackURL?: string }) {
+export function GoogleSignInButton({
+  callbackURL,
+  onBeforeSignIn,
+}: {
+  callbackURL?: string;
+  onBeforeSignIn?: () => boolean;
+}) {
   const [loading, setLoading] = useState(false);
   const { showToast } = useToast();
 
   const handleSignIn = async () => {
+    if (onBeforeSignIn && !onBeforeSignIn()) {
+      return;
+    }
     setLoading(true);
     try {
       await authClient.signIn.social({

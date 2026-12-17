@@ -1,5 +1,3 @@
-import React from "react";
-
 const FEATURES = [
   {
     title: "Penomoran Otomatis & Permanen",
@@ -29,7 +27,10 @@ const FEATURES = [
 
 export function Features() {
   return (
-    <section id="fitur" className="py-16 px-4 bg-white/70 border-y border-neutral-200/70">
+    <section
+      id="fitur"
+      className="scroll-mt-20 py-14 sm:py-16 px-4 bg-white/70 border-y border-neutral-200/70"
+    >
       <div className="max-w-6xl mx-auto space-y-8">
         <div className="text-center max-w-2xl mx-auto">
           <h2 className="text-2xl sm:text-3xl font-bold text-neutral-900">
